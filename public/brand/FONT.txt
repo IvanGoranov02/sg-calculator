@@ -1,0 +1,16 @@
+Vrozex wordmark
+================
+
+The lowercase word "vrozex" is the studio lockup, copied from sngweb main
+public/brand/lockup.svg. That file is written by
+scripts/generate-vrozex-wordmark.py.
+
+Font: Chakra Petch SemiBold
+Tracking: +60 font units per 1000 UPM, baked into the outlines
+Copyright: 2018 Cadson Demak (https://github.com/cadsondemak/chakra-petch)
+License: SIL Open Font License, Version 1.1
+https://scripts.sil.org/OFL
+https://openfontlicense.org
+
+The font file is not shipped with this app.
+Source files: public/brand/vrozex-wordmark.svg and src/components/brand/vrozexPaths.ts

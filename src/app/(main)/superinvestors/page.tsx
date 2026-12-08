@@ -5,7 +5,7 @@ import { SUPER_INVESTORS } from "@/lib/superinvestors/investors";
 import { tradedShares, tradedValue, type Change } from "@/lib/superinvestors/portfolio";
 import { readLatestAll, readTickers, readValueHistory, type LatestRow, type TickerInfo, type ValuePoint } from "@/lib/superinvestors/store";
 
-export const metadata: Metadata = { title: "Superinvestors" };
+export const metadata: Metadata = { title: "Superinvestors", alternates: { canonical: "/superinvestors" } };
 
 export const dynamic = "force-dynamic";
 

@@ -13,7 +13,13 @@ type PageProps = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const post = await getReadBySlug(decodeURIComponent(slug)).catch(() => null);
-  return { title: post && post.status !== "draft" ? post.title : "Reads" };
+  if (post && post.status !== "draft") {
+    return {
+      title: post.title,
+      alternates: { canonical: `/reads/${encodeURIComponent(post.slug)}` },
+    };
+  }
+  return { title: "Reads", alternates: { canonical: "/reads" } };
 }
 
 export default async function ReadPage({ params }: PageProps) {

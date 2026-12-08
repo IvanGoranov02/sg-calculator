@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DividendCalculator } from "@/components/dividend/DividendCalculator";
 import { fetchDividendSeed } from "@/lib/yahooDividendSeed";
 
-export const metadata: Metadata = { title: "Dividend Calculator" };
+export const metadata: Metadata = { title: "Dividend Calculator", alternates: { canonical: "/dividend-calculator" } };
 
 export const dynamic = "force-dynamic";
 

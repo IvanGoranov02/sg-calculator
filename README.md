@@ -1,4 +1,4 @@
-# StockGauge
+# vrozex
 
 Next.js stock analysis UI. Fundamentals come from **SEC EDGAR XBRL** (as-reported filings, free, no API key) for all SEC filers — US companies plus foreign issuers with US listings/ADRs. Quotes, price history, and fundamentals gap-filling come from [yahoo-finance2](https://github.com/gadicc/yahoo-finance2); **Gemini** is only a fallback for symbols not covered by EDGAR (e.g. Europe-only listings).
 
@@ -19,6 +19,10 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Data is fetched on the **server** (App Router); optional `.env` is only for future features (see `.env.example`).
+
+### Production domain
+
+The canonical site is [https://vrozex.com](https://vrozex.com). Public contact is [contact@vrozex.com](mailto:contact@vrozex.com). `www.vrozex.com` redirects there (auth callbacks are left on the host the provider used). `sg-calculator-seven.vercel.app` still serves the app. Metadata, the sitemap, and Open Graph URLs use `NEXT_PUBLIC_SITE_URL` when it is set to something other than that old host, and `https://vrozex.com` otherwise. Sign-in still follows `AUTH_URL` and the Google OAuth client, which are set outside this repo.
 
 ### Deploy on Vercel
 

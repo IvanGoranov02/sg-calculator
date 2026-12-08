@@ -18,7 +18,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   } catch {
     /* keep raw */
   }
-  return { title: sym.trim().toUpperCase() || "Stock Analysis" };
+  const symbol = sym.trim().toUpperCase();
+  return {
+    title: symbol || "Stock Analysis",
+    alternates: { canonical: symbol ? `/stock/${encodeURIComponent(symbol)}` : "/stock" },
+  };
 }
 
 export default async function StockTickerPage({ params }: PageProps) {

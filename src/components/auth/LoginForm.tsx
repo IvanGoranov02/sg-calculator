@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 
+import { SiteFooter } from "@/components/brand/SiteFooter";
+import { VrozexWordmark } from "@/components/brand/VrozexWordmark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -19,7 +21,11 @@ export function LoginForm() {
   const { t } = useI18n();
 
   return (
-    <Card className="w-full max-w-md border-border bg-card shadow-xl ring-border">
+    <div className="flex w-full max-w-md flex-col items-center gap-6">
+      <Link href="/dashboard" aria-label={t("nav.brandTitle")} className="flex items-center">
+        <VrozexWordmark decorative className="h-7 w-auto text-foreground" />
+      </Link>
+      <Card className="w-full border-border bg-card shadow-xl ring-border">
       <CardHeader className="border-b border-border">
         <CardTitle>{t("login.title")}</CardTitle>
         <CardDescription>{t("login.subtitle")}</CardDescription>
@@ -41,7 +47,9 @@ export function LoginForm() {
           {t("login.back")}
         </Link>
       </CardFooter>
-    </Card>
+      </Card>
+      <SiteFooter />
+    </div>
   );
 }
 

@@ -12,7 +12,7 @@ export interface MessageDict {
 export const messages: Record<AppLocale, MessageDict> = {
   en: {
     meta: {
-      title: "Stelian Petrov · Stock analysis",
+      title: "vrozex",
       description: "Stock analysis, DCF, and watchlist.",
     },
     nav: {
@@ -26,7 +26,8 @@ export const messages: Record<AppLocale, MessageDict> = {
       watchlist: "Watchlist",
       portfolio: "Portfolio",
       superinvestors: "Superinvestors",
-      brand: "Stelian Petrov",
+      brandTitle: "vrozex",
+      studioLink: "A Vrozex app",
       footer: "Data for illustration only",
     },
     mobileNav: {
@@ -999,7 +1000,7 @@ export const messages: Record<AppLocale, MessageDict> = {
   },
   bg: {
     meta: {
-      title: "Stelian Petrov · Анализ на акции",
+      title: "vrozex",
       description: "Анализ на акции, DCF и списък за наблюдение.",
     },
     nav: {
@@ -1013,7 +1014,8 @@ export const messages: Record<AppLocale, MessageDict> = {
       watchlist: "Списък",
       portfolio: "Портфолио",
       superinvestors: "Суперинвеститори",
-      brand: "Stelian Petrov",
+      brandTitle: "vrozex",
+      studioLink: "Приложение на Vrozex",
       footer: "Данни само за илюстрация",
     },
     mobileNav: {

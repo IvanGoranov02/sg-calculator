@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { PortfolioClient } from "@/components/portfolio/PortfolioClient";
 
-export const metadata: Metadata = { title: "Portfolio" };
+export const metadata: Metadata = { title: "Portfolio", alternates: { canonical: "/portfolio" } };
 
 export default function PortfolioPage() {
   return (

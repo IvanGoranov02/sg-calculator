@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { SiteFooter } from "@/components/brand/SiteFooter";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { SIDEBAR_OPEN_WIDTH, SIDEBAR_RAIL_WIDTH, Sidebar } from "@/components/layout/Sidebar";
 import { TopHeader } from "@/components/layout/TopHeader";
@@ -75,7 +76,7 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
 
   return (
     <StockQuickViewProvider>
-    <div className="flex min-h-dvh bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       {/* Desktop: the rail keeps its width in the layout; hovering opens the sidebar over the page
           instead of pushing it, so charts are not re-laid-out on every animation frame. Pinned
           open, the page makes room once (no animation). */}
@@ -122,14 +123,17 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopHeader />
-        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] [@media(max-height:500px)]:pb-[calc(3.25rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 sm:py-6 lg:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] [@media(max-height:500px)]:pb-[calc(3.25rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 sm:py-6 lg:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           {/* Keyed by route so content gently animates in on each navigation. */}
           <div key={pathname} className="animate-page-in">
             {children}
           </div>
         </main>
+        <SiteFooter className="hidden h-9 shrink-0 border-t border-border bg-background lg:flex" />
       </div>
 
+      {/* Phones: the sidebar footer is inside the drawer, so the studio link sits above the tab bar. */}
+      <SiteFooter className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 h-6 border-t border-border bg-popover/95 backdrop-blur-md lg:hidden [@media(max-height:500px)]:hidden" />
       <MobileTabBar onMore={() => setMobileNavOpen(true)} />
     </div>
     </StockQuickViewProvider>

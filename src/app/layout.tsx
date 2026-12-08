@@ -7,6 +7,7 @@ import { SiteContentRuntime } from "@/components/editor/SiteContentRuntime";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { PreferencesProvider } from "@/lib/preferences/PreferencesProvider";
 import { THEME_STORAGE_KEY } from "@/lib/preferences/preferences";
+import { canonicalSiteOrigin } from "@/lib/site";
 
 import "./globals.css";
 
@@ -20,9 +21,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteOrigin = canonicalSiteOrigin();
+
 export const metadata: Metadata = {
-  title: { default: "Stelian Petrov · Stock analysis", template: "%s · Stelian Petrov" },
+  metadataBase: new URL(siteOrigin),
+  title: { default: "vrozex", template: "%s · vrozex" },
   description: "Stock analysis, DCF, and watchlist.",
+  applicationName: "vrozex",
+  openGraph: {
+    type: "website",
+    siteName: "vrozex",
+    title: "vrozex",
+    description: "Stock analysis, DCF, and watchlist.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "vrozex",
+    description: "Stock analysis, DCF, and watchlist.",
+  },
 };
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");document.documentElement.classList.toggle("dark",t!=="light")}catch(e){document.documentElement.classList.add("dark")}})();`;
