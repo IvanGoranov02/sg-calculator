@@ -1,14 +1,32 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
-import { Sidebar } from "@/components/layout/Sidebar";
+import { SIDEBAR_OPEN_WIDTH, SIDEBAR_RAIL_WIDTH, Sidebar } from "@/components/layout/Sidebar";
 import { TopHeader } from "@/components/layout/TopHeader";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 
-const SIDEBAR_COLLAPSED_KEY = "sg-sidebar-collapsed-v2";
+const SIDEBAR_PINNED_KEY = "sg-sidebar-pinned-v3";
+const PIN_EVENT = "sg-sidebar-pinned";
+
+function readPinned(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_PINNED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function subscribePinned(onChange: () => void) {
+  window.addEventListener(PIN_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(PIN_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 type ResponsiveAppShellProps = {
   children: React.ReactNode;
@@ -16,33 +34,70 @@ type ResponsiveAppShellProps = {
 
 export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(
-    () =>
-      typeof window === "undefined" ||
-      window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) !== "0",
-  );
+  // Collapsed rail by default; the server renders it unpinned and the browser applies a saved pin.
+  const pinned = useSyncExternalStore(subscribePinned, readPinned, () => false);
+  const [hovered, setHovered] = useState(false);
+  const hoverTimer = useRef<number | null>(null);
   const { t } = useI18n();
   const pathname = usePathname();
 
-  const toggleSidebarCollapsed = useCallback(() => {
-    setSidebarCollapsed((c) => {
-      const next = !c;
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
-      }
-      return next;
-    });
+  const togglePinned = useCallback(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_PINNED_KEY, readPinned() ? "0" : "1");
+    } catch {
+      /* storage blocked: nothing to remember */
+    }
+    window.dispatchEvent(new Event(PIN_EVENT));
   }, []);
+
+  // A short delay before opening, so moving the pointer past the rail does not flash it open.
+  const onEnter = useCallback(() => {
+    if (hoverTimer.current != null) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setHovered(true), 90);
+  }, []);
+  const onLeave = useCallback(() => {
+    if (hoverTimer.current != null) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setHovered(false), 120);
+  }, []);
+  useEffect(
+    () => () => {
+      if (hoverTimer.current != null) window.clearTimeout(hoverTimer.current);
+    },
+    [],
+  );
 
   function closeMobileNav() {
     setMobileNavOpen(false);
   }
 
+  const open = pinned || hovered;
+
   return (
     <div className="flex min-h-dvh bg-background">
-      <aside className="hidden shrink-0 lg:sticky lg:top-0 lg:z-30 lg:flex lg:h-dvh lg:max-h-dvh lg:self-start">
-        <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} />
-      </aside>
+      {/* Desktop: the rail keeps its width in the layout; hovering opens the sidebar over the page
+          instead of pushing it, so charts are not re-laid-out on every animation frame. Pinned
+          open, the page makes room once (no animation). */}
+      <div
+        className="hidden shrink-0 lg:block"
+        style={{ width: pinned ? SIDEBAR_OPEN_WIDTH : SIDEBAR_RAIL_WIDTH }}
+        aria-hidden
+      />
+      <div
+        className="fixed inset-y-0 left-0 z-40 hidden lg:flex"
+        onMouseEnter={onEnter}
+        onMouseLeave={onLeave}
+        onFocus={() => setHovered(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHovered(false);
+        }}
+      >
+        <Sidebar
+          collapsed={!open}
+          pinned={pinned}
+          onTogglePinned={togglePinned}
+          className={open && !pinned ? "shadow-2xl shadow-black/40" : undefined}
+        />
+      </div>
 
       {mobileNavOpen ? (
         <>
@@ -55,6 +110,7 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
           <aside className="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,88vw)] lg:hidden">
             <Sidebar
               className="w-full max-w-none border-r-0 shadow-2xl"
+              fullWidth
               collapsed={false}
               onNavigate={closeMobileNav}
             />

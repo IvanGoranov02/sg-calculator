@@ -5,29 +5,33 @@ import {
   Briefcase,
   CalendarClock,
   Calculator,
-  ChevronRight,
   Coins,
   GitCompareArrows,
   LayoutDashboard,
   LineChart,
   ListPlus,
-  PanelLeftClose,
+  Pin,
+  PinOff,
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { cn } from "@/lib/utils";
 
 type SidebarProps = {
   className?: string;
+  /** Narrow rail with icons only; labels stay mounted and fade, so expanding never re-lays out the items. */
   collapsed?: boolean;
-  onToggleCollapsed?: () => void;
+  /** Desktop: whether the sidebar is pinned open (shown when `onTogglePinned` is given). */
+  pinned?: boolean;
+  onTogglePinned?: () => void;
   /** Call when a nav link is clicked (e.g. close mobile drawer). */
   onNavigate?: () => void;
+  /** Mobile drawer: take the drawer's width instead of the rail / open widths. */
+  fullWidth?: boolean;
 };
 
 const nav = [
@@ -42,117 +46,125 @@ const nav = [
   { href: "/events", labelKey: "nav.events" as const, icon: CalendarClock },
 ];
 
-export function Sidebar({ className, collapsed = false, onToggleCollapsed, onNavigate }: SidebarProps) {
+/** Rail and open widths; icons sit at the same x in both, so only the labels appear. */
+export const SIDEBAR_RAIL_WIDTH = "4.25rem";
+export const SIDEBAR_OPEN_WIDTH = "13rem";
+
+export function Sidebar({ className, collapsed = false, pinned = false, onTogglePinned, onNavigate, fullWidth = false }: SidebarProps) {
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { data: session } = useSession();
   const isAdmin = !!session?.user?.isAdmin;
+  const bg = locale === "bg";
+  const pinLabel = pinned ? (bg ? "Откачи менюто" : "Unpin sidebar") : bg ? "Закачи менюто отворено" : "Keep sidebar open";
+  const label = (text: string) => (
+    <span
+      className={cn(
+        "min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-150",
+        collapsed ? "opacity-0" : "opacity-100 delay-75",
+      )}
+    >
+      {text}
+    </span>
+  );
 
   return (
     <aside
       className={cn(
-        "flex h-full min-h-0 min-w-0 shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200 ease-out lg:h-dvh lg:max-h-dvh",
-        collapsed ? "w-[4.25rem]" : "w-[10rem]",
+        "flex h-full min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar transition-[width] duration-200 ease-out will-change-[width] lg:h-dvh lg:max-h-dvh",
         className,
       )}
+      style={fullWidth ? undefined : { width: collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_OPEN_WIDTH }}
     >
-      <div
-        className={cn(
-          "flex h-14 shrink-0 items-center border-b border-border",
-          collapsed ? "justify-center px-1" : "justify-between gap-1 px-2",
-        )}
-      >
+      {/* Same height as the top bar (3rem + its 1px border) so both lines meet. */}
+      <div className="flex h-[calc(3rem+1px)] shrink-0 items-center gap-2 border-b border-border pl-[1.125rem] pr-2">
         <Link
           href="/dashboard"
           onClick={() => onNavigate?.()}
-          className={cn("flex min-w-0 items-center gap-1.5 font-semibold tracking-tight", collapsed && "justify-center")}
+          className="flex min-w-0 flex-1 items-center gap-2.5 font-semibold tracking-tight"
           title={t("nav.brand")}
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary ring-1 ring-primary/30">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-sm text-primary ring-1 ring-primary/30">
             SP
           </span>
-          {!collapsed ? <span className="truncate text-sm text-sidebar-foreground">{t("nav.brand")}</span> : null}
-        </Link>
-        {onToggleCollapsed ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
+          <span
             className={cn(
-              "size-8 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground",
-              collapsed && "hidden",
+              "min-w-0 whitespace-nowrap text-sm text-sidebar-foreground transition-opacity duration-150",
+              collapsed ? "opacity-0" : "opacity-100 delay-75",
             )}
-            aria-label={t("header.sidebarCollapse")}
-            title={t("header.sidebarCollapse")}
-            onClick={onToggleCollapsed}
           >
-            <PanelLeftClose className="size-4" aria-hidden />
-          </Button>
+            {t("nav.brand")}
+          </span>
+        </Link>
+        {onTogglePinned ? (
+          <button
+            type="button"
+            aria-label={pinLabel}
+            aria-pressed={pinned}
+            title={pinLabel}
+            onClick={onTogglePinned}
+            tabIndex={collapsed ? -1 : 0}
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-opacity duration-150 hover:bg-muted hover:text-foreground",
+              collapsed ? "pointer-events-none opacity-0" : "opacity-100",
+              pinned && "text-primary",
+            )}
+          >
+            {pinned ? <PinOff className="size-4" aria-hidden /> : <Pin className="size-4" aria-hidden />}
+          </button>
         ) : null}
       </div>
-      {collapsed && onToggleCollapsed ? (
-        <div className="flex justify-center border-b border-border py-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label={t("header.sidebarExpand")}
-            title={t("header.sidebarExpand")}
-            onClick={onToggleCollapsed}
-          >
-            <ChevronRight className="size-4" aria-hidden />
-          </Button>
-        </div>
-      ) : null}
-      <nav
-        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain bg-sidebar p-1.5"
-        aria-label="Main"
-      >
+      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden overscroll-contain p-1.5" aria-label="Main">
         {nav.map(({ href, labelKey, icon: Icon }) => {
           const active =
             href === "/stock"
               ? pathname === "/stock" || pathname.startsWith("/stock/")
               : pathname === href || pathname.startsWith(`${href}/`);
-          const label = t(labelKey);
+          const text = t(labelKey);
           return (
             <Link
               key={href}
               href={href}
-              title={label}
+              title={collapsed ? text : undefined}
+              aria-label={text}
               onClick={() => onNavigate?.()}
               className={cn(
-                "flex min-h-9 items-center rounded-lg py-2 text-xs font-medium transition-colors",
-                collapsed ? "justify-center px-0" : "gap-2 px-2",
+                "flex min-h-9 items-center gap-3 rounded-lg py-2 pl-5 pr-2 text-xs font-medium transition-colors",
                 active
                   ? "bg-sidebar-accent text-sidebar-accent-foreground"
                   : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
               )}
             >
               <Icon className="size-4 shrink-0 opacity-80" aria-hidden />
-              {!collapsed ? <span className="flex-1 truncate">{label}</span> : null}
+              {label(text)}
             </Link>
           );
         })}
         {isAdmin ? (
           <Link
             href="/admin/cache"
-            title={t("admin.link")}
+            title={collapsed ? t("admin.link") : undefined}
+            aria-label={t("admin.link")}
             onClick={() => onNavigate?.()}
             className={cn(
-              "mt-1 flex min-h-9 items-center rounded-lg py-2 text-xs font-medium text-amber-400/90 transition-colors hover:bg-amber-500/10 hover:text-amber-300",
-              collapsed ? "justify-center px-0" : "gap-2 px-2",
+              "mt-1 flex min-h-9 items-center gap-3 rounded-lg py-2 pl-5 pr-2 text-xs font-medium text-amber-400/90 transition-colors hover:bg-amber-500/10 hover:text-amber-300",
               pathname.startsWith("/admin") && "bg-amber-500/10 text-amber-300",
             )}
           >
             <ShieldCheck className="size-4 shrink-0 opacity-90" aria-hidden />
-            {!collapsed ? <span className="flex-1 truncate">{t("admin.link")}</span> : null}
+            {label(t("admin.link"))}
           </Link>
         ) : null}
       </nav>
-      {!collapsed ? (
-        <div className="border-t border-border p-2 text-[10px] leading-snug text-muted-foreground">{t("nav.footer")}</div>
-      ) : null}
+      <div
+        className={cn(
+          "whitespace-nowrap border-t border-border p-2 text-[10px] leading-snug text-muted-foreground transition-opacity duration-150",
+          collapsed ? "opacity-0" : "opacity-100",
+        )}
+        aria-hidden={collapsed}
+      >
+        {t("nav.footer")}
+      </div>
     </aside>
   );
 }
