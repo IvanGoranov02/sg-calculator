@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { checkRequest } from "@/lib/botGuard";
+import { wwwApexRedirect } from "@/lib/site";
 
 /** Refuses scrapers and floods before the app runs (see botGuard). */
 export function proxy(request: NextRequest) {
@@ -15,15 +16,19 @@ export function proxy(request: NextRequest) {
     ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip"),
     prefetch: h.get("next-router-prefetch") === "1" || h.get("purpose") === "prefetch",
   });
-  if (verdict.ok) return NextResponse.next();
-  return new NextResponse(verdict.status === 429 ? "Too many requests" : "Forbidden", {
-    status: verdict.status,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
-      ...(verdict.retryAfter ? { "Retry-After": String(verdict.retryAfter) } : {}),
-    },
-  });
+  if (!verdict.ok) {
+    return new NextResponse(verdict.status === 429 ? "Too many requests" : "Forbidden", {
+      status: verdict.status,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        ...(verdict.retryAfter ? { "Retry-After": String(verdict.retryAfter) } : {}),
+      },
+    });
+  }
+  const apex = wwwApexRedirect(h.get("host") ?? request.nextUrl.host, request.nextUrl);
+  if (apex) return NextResponse.redirect(apex, 308);
+  return NextResponse.next();
 }
 
 export const config = {

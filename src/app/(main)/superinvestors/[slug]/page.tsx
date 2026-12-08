@@ -22,8 +22,12 @@ type PageProps = {
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const inv = superInvestorBySlug((await params).slug);
-  return { title: inv ? `${inv.person} · Superinvestors` : "Superinvestors" };
+  const slug = (await params).slug;
+  const inv = superInvestorBySlug(slug);
+  return {
+    title: inv ? `${inv.person} · Superinvestors` : "Superinvestors",
+    alternates: { canonical: inv ? `/superinvestors/${inv.slug}` : "/superinvestors" },
+  };
 }
 
 /** Quarters of trades sent to the page on the portfolio tab (the rest load with the trades tab). */

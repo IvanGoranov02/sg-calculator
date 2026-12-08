@@ -7,6 +7,7 @@ import { SiteContentRuntime } from "@/components/editor/SiteContentRuntime";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { PreferencesProvider } from "@/lib/preferences/PreferencesProvider";
 import { THEME_STORAGE_KEY } from "@/lib/preferences/preferences";
+import { canonicalSiteOrigin } from "@/lib/site";
 
 import "./globals.css";
 
@@ -20,9 +21,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteOrigin = canonicalSiteOrigin();
+
 export const metadata: Metadata = {
-  title: { default: "Stelian Petrov · Stock analysis", template: "%s · Stelian Petrov" },
-  description: "Stock analysis, DCF, and watchlist.",
+  metadataBase: new URL(siteOrigin),
+  title: { default: "StockGauge by Vrozex", template: "%s · StockGauge" },
+  description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
+  applicationName: "StockGauge",
+  openGraph: {
+    type: "website",
+    siteName: "StockGauge",
+    title: "StockGauge by Vrozex",
+    description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "StockGauge by Vrozex",
+    description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
+  },
 };
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");document.documentElement.classList.toggle("dark",t!=="light")}catch(e){document.documentElement.classList.add("dark")}})();`;

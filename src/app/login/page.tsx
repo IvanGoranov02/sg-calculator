@@ -4,7 +4,8 @@ import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Account sign-in — database and Google OAuth will be connected next.",
+  description: "Sign in to StockGauge by Vrozex.",
+  alternates: { canonical: "/login" },
 };
 
 export default function LoginPage() {

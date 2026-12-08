@@ -12,8 +12,8 @@ export interface MessageDict {
 export const messages: Record<AppLocale, MessageDict> = {
   en: {
     meta: {
-      title: "Stelian Petrov · Stock analysis",
-      description: "Stock analysis, DCF, and watchlist.",
+      title: "StockGauge by Vrozex",
+      description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
     },
     nav: {
       dashboard: "Dashboard",
@@ -26,7 +26,10 @@ export const messages: Record<AppLocale, MessageDict> = {
       watchlist: "Watchlist",
       portfolio: "Portfolio",
       superinvestors: "Superinvestors",
-      brand: "Stelian Petrov",
+      brand: "StockGauge",
+      brandTitle: "StockGauge by Vrozex",
+      by: "by",
+      studioLink: "A Vrozex app",
       footer: "Data for illustration only",
     },
     mobileNav: {
@@ -999,8 +1002,8 @@ export const messages: Record<AppLocale, MessageDict> = {
   },
   bg: {
     meta: {
-      title: "Stelian Petrov · Анализ на акции",
-      description: "Анализ на акции, DCF и списък за наблюдение.",
+      title: "StockGauge от Vrozex",
+      description: "Анализ на акции, DCF и списък за наблюдение. StockGauge от Vrozex.",
     },
     nav: {
       dashboard: "Табло",
@@ -1013,7 +1016,10 @@ export const messages: Record<AppLocale, MessageDict> = {
       watchlist: "Списък",
       portfolio: "Портфолио",
       superinvestors: "Суперинвеститори",
-      brand: "Stelian Petrov",
+      brand: "StockGauge",
+      brandTitle: "StockGauge от Vrozex",
+      by: "от",
+      studioLink: "Приложение на Vrozex",
       footer: "Данни само за илюстрация",
     },
     mobileNav: {

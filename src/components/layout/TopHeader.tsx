@@ -1,8 +1,10 @@
 "use client";
 
 import { Search, X } from "lucide-react";
+import Link from "next/link";
 import { Suspense, useState } from "react";
 
+import { VrozexWordmark } from "@/components/brand/VrozexWordmark";
 import { ProfileSettingsMenu } from "@/components/layout/ProfileSettingsMenu";
 import { StockSearchWithRoute } from "@/components/layout/StockSearch";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
@@ -37,6 +39,14 @@ export function TopHeader() {
 
       <div className="px-3 py-1.5 sm:px-6 lg:hidden">
         <div className="flex min-h-9 items-center gap-2">
+          <Link
+            href="/dashboard"
+            aria-label={t("nav.brandTitle")}
+            className={searchOpen ? "hidden" : "flex shrink-0 flex-col justify-center"}
+          >
+            <span className="text-[11px] font-semibold leading-none tracking-tight">{t("nav.brand")}</span>
+            <VrozexWordmark decorative className="mt-0.5 h-3.5 w-auto text-foreground" />
+          </Link>
           {/* sm+: inline search. Phones: icon toggle. */}
           <div className="hidden min-w-0 flex-1 sm:block sm:max-w-md">
             <Suspense fallback={<SearchFallback />}>

@@ -4,7 +4,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { listReads, type ReadSummary } from "@/lib/reads";
 import { ReadsIndexClient } from "@/components/reads/ReadsIndexClient";
 
-export const metadata: Metadata = { title: "Reads" };
+export const metadata: Metadata = { title: "Reads", alternates: { canonical: "/reads" } };
 
 export const dynamic = "force-dynamic";
 

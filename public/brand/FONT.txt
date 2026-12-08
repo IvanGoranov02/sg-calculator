@@ -1,0 +1,19 @@
+Vrozex wordmark
+================
+
+The lowercase word "vrozex" is set in Michroma Regular and converted to outlines.
+Michroma has a single weight; the design is a medium-bold squared techno sans.
+The font file is not shipped with this app.
+
+The studio repo's first wordmark pass used League Spartan. That face is rounder
+and was rejected. Michroma is the closest SIL OFL match: wide letterforms, an
+"o" and "e" drawn as rounded rectangles with chamfered corners, and angular
+terminals.
+
+Font: Michroma
+Copyright: 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
+License: SIL Open Font License, Version 1.1
+https://scripts.sil.org/OFL
+https://openfontlicense.org
+
+Source files: public/brand/vrozex-wordmark.svg and src/components/brand/vrozexPaths.ts

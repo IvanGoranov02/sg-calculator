@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DcfCalculator } from "@/components/dcf/DcfCalculator";
 import { fetchDcfSeed } from "@/lib/yahooDcfSeed";
 
-export const metadata: Metadata = { title: "DCF Calculator" };
+export const metadata: Metadata = { title: "DCF Calculator", alternates: { canonical: "/dcf-calculator" } };
 
 export const dynamic = "force-dynamic";
 

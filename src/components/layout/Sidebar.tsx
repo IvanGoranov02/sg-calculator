@@ -19,6 +19,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 
+import { VrozexMark, VrozexWordmark } from "@/components/brand/VrozexWordmark";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { cn } from "@/lib/utils";
 
@@ -83,20 +84,23 @@ export function Sidebar({ className, collapsed = false, pinned = false, onToggle
         <Link
           href="/dashboard"
           onClick={() => onNavigate?.()}
-          className="flex min-w-0 flex-1 items-center gap-2.5 font-semibold tracking-tight"
-          title={t("nav.brand")}
+          className="flex min-w-0 flex-1 items-center"
+          aria-label={t("nav.brandTitle")}
+          title={t("nav.brandTitle")}
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-sm text-primary ring-1 ring-primary/30">
-            SP
-          </span>
-          <span
-            className={cn(
-              "min-w-0 whitespace-nowrap text-sm text-sidebar-foreground transition-opacity duration-150",
-              collapsed ? "opacity-0" : "opacity-100 delay-75",
-            )}
-          >
-            {t("nav.brand")}
-          </span>
+          {collapsed ? (
+            <VrozexMark decorative className="size-7 text-sidebar-foreground" />
+          ) : (
+            <span className="flex min-w-0 flex-col justify-center gap-1">
+              <span className="truncate text-xs font-semibold leading-none tracking-tight text-sidebar-foreground">
+                {t("nav.brand")}
+              </span>
+              <span className="flex min-w-0 items-center gap-1">
+                <span className="shrink-0 text-[10px] leading-none text-muted-foreground">{t("nav.by")}</span>
+                <VrozexWordmark decorative className="h-3.5 w-auto max-w-[8.5rem] text-sidebar-foreground" />
+              </span>
+            </span>
+          )}
         </Link>
         {onTogglePinned ? (
           <button
