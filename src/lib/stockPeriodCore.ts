@@ -1,8 +1,20 @@
 import type { DividendQuarterlyPoint } from "@/lib/stockAnalysisTypes";
 import { sortQuarterlyByDateAsc } from "@/lib/stockAnalysisTypes";
 
-/** Fundamentals bundle is capped at 5 calendar years. */
-export type ChartTimeRange = "5y" | "3y" | "1y" | "custom";
+/**
+ * The page carries the last 5 calendar years; "all" asks for the whole stored history (up to
+ * 30 years) and shows every year of it.
+ */
+export type ChartTimeRange = "all" | "5y" | "3y" | "1y" | "custom";
+
+/** "all" is the custom range over every year with data. */
+function asCustom(
+  timeRange: ChartTimeRange,
+  from: number | null,
+  to: number | null,
+): [Exclude<ChartTimeRange, "all">, number | null, number | null] {
+  return timeRange === "all" ? ["custom", null, null] : [timeRange, from, to];
+}
 
 export type FundamentalsFreq = "annual" | "quarterly";
 
@@ -62,6 +74,7 @@ export function annualDisplayFiscalYears(
   customFromYear: number | null,
   customToYear: number | null,
 ): string[] {
+  [timeRange, customFromYear, customToYear] = asCustom(timeRange, customFromYear, customToYear);
   const incomeSorted = [...bundle.income].sort((x, y) => fiscalYearFromRow(x) - fiscalYearFromRow(y));
 
   if (timeRange === "custom") {
@@ -100,7 +113,7 @@ export function quarterlyFilterYearBounds(bundle: {
   return quarterlyDataYearBounds(dates);
 }
 
-const PRESET_QUARTER_COUNT: Record<Exclude<ChartTimeRange, "custom">, number> = {
+const PRESET_QUARTER_COUNT: Record<Exclude<ChartTimeRange, "custom" | "all">, number> = {
   "1y": 4,
   "3y": 12,
   "5y": 20,
@@ -113,6 +126,7 @@ export function filterQuarterlyChartRowsByPeriod<T extends { periodEnd?: string 
   customToYear: number | null,
   quarterBounds: { min: number; max: number },
 ): T[] {
+  [timeRange, customFromYear, customToYear] = asCustom(timeRange, customFromYear, customToYear);
   const withPe = rows.filter((r) => typeof r.periodEnd === "string" && r.periodEnd.length >= 10);
   if (withPe.length === 0) return [];
   const sorted = [...withPe].sort((a, b) =>
@@ -144,6 +158,7 @@ export function quarterlyPeriodEndInRange(
   dataYearMin: number,
   dataYearMax: number,
 ): boolean {
+  [timeRange, customFromYear, customToYear] = asCustom(timeRange, customFromYear, customToYear);
   const d = dateIso.slice(0, 10);
 
   if (timeRange === "custom") {
@@ -168,6 +183,7 @@ export function filterAnnualRowsByPeriod<T extends { fiscalYear: string; date: s
   customFromYear: number | null,
   customToYear: number | null,
 ): T[] {
+  [timeRange, customFromYear, customToYear] = asCustom(timeRange, customFromYear, customToYear);
   if (rows.length === 0) return rows;
   const sorted = [...rows].sort((a, b) => fiscalYearFromRow(a) - fiscalYearFromRow(b));
 
@@ -195,6 +211,7 @@ export function filterDividendQuarterlyByPeriod(
   customToYear: number | null,
   quarterBounds: { min: number; max: number } | null,
 ): DividendQuarterlyPoint[] {
+  [timeRange, customFromYear, customToYear] = asCustom(timeRange, customFromYear, customToYear);
   if (points.length === 0) return points;
   const sorted = sortQuarterlyByDateAsc(points);
   const bounds =

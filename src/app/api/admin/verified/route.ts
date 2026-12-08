@@ -32,6 +32,8 @@ export async function GET() {
         profile: r?.profile ?? "general",
         full: r?.full ?? false,
         latestQuarter: r?.latestQuarter ?? null,
+        historyFrom: r?.historyFrom ?? null,
+        depth: r?.depth ?? 0,
         periods: r?.periods ?? 0,
         verifiedPeriods: r?.verifiedPeriods ?? 0,
         nextCheckAt: r?.nextCheckAt ?? null,

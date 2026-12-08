@@ -474,6 +474,7 @@ export function FundamentalsChartsSection({ data, symbol }: FundamentalsChartsSe
               setTimeRange(e.target.value as ChartTimeRange);
             }}
           >
+            <option value="all">{t("chartsFund.rangeAll")}</option>
             <option value="5y">{t("chartsFund.range5y")}</option>
             <option value="3y">{t("chartsFund.range3y")}</option>
             <option value="1y">{t("chartsFund.range1y")}</option>

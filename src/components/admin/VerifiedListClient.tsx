@@ -22,6 +22,8 @@ type Item = {
   latestQuarter: string | null;
   periods: number;
   verifiedPeriods: number;
+  historyFrom: string | null;
+  depth: number;
   nextCheckAt: string | null;
   issues: { code: string; message: string }[];
 };
@@ -51,6 +53,8 @@ const TEXT = {
     servedOverlay: "Store + regular loading",
     periods: "Periods cross-checked",
     latest: "Latest quarter",
+    from: "History from",
+    fromPending: "collecting",
     next: "Next look",
     notes: "Notes",
     bank: "bank",
@@ -82,6 +86,8 @@ const TEXT = {
     servedOverlay: "Склада + обичайното зареждане",
     periods: "Сверени периоди",
     latest: "Последно тримесечие",
+    from: "История от",
+    fromPending: "събира се",
     next: "Следваща проверка",
     notes: "Бележки",
     bank: "банка",
@@ -269,6 +275,7 @@ export function VerifiedListClient() {
               <th className="px-3 py-2 font-semibold">{c.status}</th>
               <th className="px-3 py-2 font-semibold">{c.served}</th>
               <th className="px-3 py-2 text-right font-semibold">{c.periods}</th>
+              <th className="px-3 py-2 font-semibold">{c.from}</th>
               <th className="px-3 py-2 font-semibold">{c.latest}</th>
               <th className="px-3 py-2 font-semibold">{c.next}</th>
               <th className="px-3 py-2 font-semibold">{c.notes}</th>
@@ -312,6 +319,10 @@ export function VerifiedListClient() {
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">{it.periods === 0 ? "—" : it.full ? c.servedStore : c.servedOverlay}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{it.periods ? `${it.verifiedPeriods} / ${it.periods}` : "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-2 tabular-nums">
+                    {it.historyFrom ? it.historyFrom.slice(0, 4) : "—"}
+                    {it.periods > 0 && it.depth < 2 ? <span className="ml-1 text-xs text-muted-foreground">({c.fromPending})</span> : null}
+                  </td>
                   <td className="px-3 py-2 tabular-nums">{it.latestQuarter ?? "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{day(it.nextCheckAt)}</td>
                   <td className="max-w-sm px-3 py-2 text-xs text-muted-foreground">

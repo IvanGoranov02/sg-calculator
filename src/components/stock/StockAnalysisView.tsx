@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { translateStockError } from "@/lib/i18n/messages";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
-import { StockAnalysisPeriodProvider } from "@/lib/stockAnalysisPeriod";
+import { StockAnalysisPeriodProvider, useStockAnalysisPeriod } from "@/lib/stockAnalysisPeriod";
+import { useFullHistory } from "@/lib/useFullHistory";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import { VerifiedDataBadge } from "@/components/stock/VerifiedDataBadge";
 import { DataFreshness } from "@/components/layout/DataFreshness";
@@ -149,17 +150,31 @@ export function StockAnalysisView({
 
           <StockMetricChart data={bundle} />
         </div>
-        <FundamentalsChartsSection data={bundle} symbol={symbol} />
-        <SegmentsSection data={bundle} />
-        <DividendChartsSection data={bundle} />
-
-        {/* Valuation sits after the charts and before the reference tables. */}
-        <ValuationVerdictSection data={bundle} />
-
-        <AnnualFundamentalsSection data={bundle} />
+        <HistorySections bundle={bundle} symbol={symbol} />
         <InvestorMetricsSection data={bundle.investor} />
         <StockNewsSection symbol={symbol} name={bundle.quote.name} />
       </div>
     </StockAnalysisPeriodProvider>
+  );
+}
+
+/**
+ * Charts and tables that follow the period choice. "All years" and a custom range add every
+ * stored year (asked once, on demand); valuation and segments always read the page's data.
+ */
+function HistorySections({ bundle, symbol }: { bundle: StockAnalysisBundle; symbol: string }) {
+  const { timeRange } = useStockAnalysisPeriod();
+  const { bundle: withHistory } = useFullHistory(bundle, symbol, timeRange === "all" || timeRange === "custom");
+  return (
+    <>
+      <FundamentalsChartsSection data={withHistory} symbol={symbol} />
+      <SegmentsSection data={bundle} />
+      <DividendChartsSection data={withHistory} />
+
+      {/* Valuation sits after the charts and before the reference tables. */}
+      <ValuationVerdictSection data={bundle} />
+
+      <AnnualFundamentalsSection data={withHistory} />
+    </>
   );
 }

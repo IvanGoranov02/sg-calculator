@@ -137,6 +137,7 @@ export function describePeriodForAi(
   customToYear: number | null,
 ): string {
   const gran = freq === "annual" ? "annual (fiscal years)" : "quarterly (period-end dates)";
+  if (timeRange === "all") return `every period on record, ${gran}`;
   if (timeRange === "custom") {
     const a = customFromYear ?? "?";
     const b = customToYear ?? "?";
