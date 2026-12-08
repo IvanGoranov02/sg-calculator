@@ -9,7 +9,6 @@ import {
 import { fetchPortfolioFxRates } from "@/lib/portfolioFxServer";
 import {
   fetchDividendGrowthFromHistory,
-  addUsListingPayDates,
   fetchExDividendDateHistory,
   fetchPortfolioQuotesForHoldings,
 } from "@/lib/portfolioMarketData";
@@ -85,7 +84,7 @@ export async function GET(request: Request) {
       ...new Set(
         holdings.flatMap((h) => {
           const q = quotes[h.symbolYahoo];
-          return [h.symbolYahoo, q?.resolvedYahooSymbol].filter(Boolean) as string[];
+          return [h.symbolYahoo, q?.resolvedYahooSymbol, q?.dividendSymbol].filter(Boolean) as string[];
         }),
       ),
     ];
@@ -124,7 +123,6 @@ export async function GET(request: Request) {
     }
 
     const today = new Date().toISOString().slice(0, 10);
-    await addUsListingPayDates(quotes, today);
     const historySymbols = symbolsNeedingExDividendHistory(quotes, today);
     // Stocks no one has opened have no cached dividend history: read growth from Yahoo's payments
     // so every user sees it, not only those whose stocks happen to be cached.
@@ -132,7 +130,7 @@ export async function GET(request: Request) {
       ...new Set(
         holdings.flatMap((h) => {
           const q = quotes[h.symbolYahoo];
-          const resolved = q?.resolvedYahooSymbol ?? h.symbolYahoo;
+          const resolved = q?.dividendSymbol ?? q?.resolvedYahooSymbol ?? h.symbolYahoo;
           const cached =
             growthPillsFromCachePayload(cacheBySymbol[resolved]) ?? growthPillsFromCachePayload(cacheBySymbol[h.symbolYahoo]);
           const pays = (q?.dividendRate ?? 0) > 0 || (q?.dividendYield ?? 0) > 0;

@@ -2,6 +2,7 @@ import { mapInvestorMetrics } from "@/lib/mapInvestorMetrics";
 import { checkRateLimit, clientKeyFromRequest, rateLimitResponse } from "@/lib/rateLimit";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import { isValidStockSymbolInput } from "@/lib/stockSymbol";
+import { usListingForEuYahooSymbol } from "@/lib/t212Ticker";
 import { enrichBundleWithYahooPrices } from "@/lib/yahooStockPriceHistory";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,8 @@ export const maxDuration = 30;
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get("symbol") ?? "";
   if (!isValidStockSymbolInput(raw)) return Response.json({ error: "Invalid symbol" }, { status: 400 });
-  const symbol = raw.trim().toUpperCase();
+  // EU lines of US companies (NVD.DE) show the US listing, as the stock page does.
+  const symbol = usListingForEuYahooSymbol(raw) ?? raw.trim().toUpperCase();
 
   const limited = checkRateLimit("quick-view", clientKeyFromRequest(request), 40, 60_000);
   if (!limited.ok) return rateLimitResponse(limited.retryAfterSec);

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildUpcomingPortfolioDividends, withUsListingPayDate } from "./portfolioDividends";
+import { buildUpcomingPortfolioDividends } from "./portfolioDividends";
+import { copyUsListingDividend, type PortfolioQuoteRow } from "./portfolioMarketData";
 import { usListingForEuYahooSymbol } from "./t212Ticker";
 
 const today = "2026-12-08";
-const fx = { USD: 1, EUR: 0.86 } as unknown as Parameters<typeof buildUpcomingPortfolioDividends>[0]["fx"];
+const fx = { eurPerUsd: 0.86, gbpPerUsd: null };
 const pos = (symbol: string) => ({ symbol, name: symbol, quantity: 1, currency: "USD" });
 
 test("a coming ex-date wins over a pay date that belongs to a later dividend (TSM)", () => {
@@ -28,34 +29,63 @@ test("a coming ex-date wins over a pay date that belongs to a later dividend (TS
   assert.equal(n[0]?.estimated, false);
 });
 
-test("EU lines of US companies take the pay date from the US listing (NVD.DE)", () => {
+test("EU lines of US companies carry the US listing's dividend as is (NVD.DE)", () => {
   assert.equal(usListingForEuYahooSymbol("NVD.DE"), "NVDA");
   assert.equal(usListingForEuYahooSymbol("NVDA"), null);
   assert.equal(usListingForEuYahooSymbol("ASML.AS"), null);
   assert.equal(usListingForEuYahooSymbol("ALV.DE"), null);
 
+  const base = { name: "NVIDIA", changePercent: 0, twoHundredDayAverage: null, dipVsSma200Pct: null, nextEarnings: null, sector: null } as const;
+  // Yahoo's German line: amounts in EUR, ex-date passed, no pay date.
   const nvdDe = {
+    ...base,
+    symbol: "NVD.DE",
+    resolvedYahooSymbol: "NVD.DE",
+    price: 122.7,
     currency: "EUR",
-    price: 150,
     dividendYield: 0.0072,
     dividendRate: 0.92,
+    dividendCurrency: "EUR",
     exDividendDate: "2026-12-02",
     dividendPayDate: null,
+    lastDividendPerShare: 0.2306,
+    lastDividendDate: "2026-12-02",
+  } as PortfolioQuoteRow;
+  const nvda = {
+    ...base,
+    symbol: "NVDA",
+    resolvedYahooSymbol: "NVDA",
+    price: 131,
+    currency: "USD",
+    dividendYield: 0.0076,
+    dividendRate: 1,
+    dividendCurrency: "USD",
+    exDividendDate: "2026-12-02",
+    dividendPayDate: "2026-12-23",
     lastDividendPerShare: 0.25,
     lastDividendDate: "2026-12-02",
-  };
-  // Without the US pay date the December payment is skipped: the ex-date has passed.
-  const before = buildUpcomingPortfolioDividends({ positions: [pos("NVD.DE")], payments: [], quotes: { "NVD.DE": nvdDe }, fx, today });
-  assert.ok(!before.some((r) => r.date.startsWith("2026-12")));
+  } as PortfolioQuoteRow;
 
-  const filled = withUsListingPayDate(nvdDe, { exDividendDate: "2026-12-02", dividendPayDate: "2026-12-23" }, today);
-  assert.equal(filled.dividendPayDate, "2026-12-23");
-  const rows = buildUpcomingPortfolioDividends({ positions: [pos("NVD.DE")], payments: [], quotes: { "NVD.DE": filled }, fx, today });
+  const row = copyUsListingDividend(nvdDe, nvda, "NVDA");
+  assert.equal(row.price, 122.7);
+  assert.equal(row.currency, "EUR");
+  assert.equal(row.dividendSymbol, "NVDA");
+  assert.equal(row.dividendRate, 1);
+  assert.equal(row.dividendCurrency, "USD");
+  assert.equal(row.lastDividendPerShare, 0.25);
+  assert.equal(row.lastDividendCurrency, "USD");
+  assert.equal(row.dividendPayDate, "2026-12-23");
+
+  const rows = buildUpcomingPortfolioDividends({
+    positions: [{ symbol: "NVD.DE", name: "NVIDIA", quantity: 10, currency: "EUR" }],
+    payments: [],
+    quotes: { "NVD.DE": row },
+    fx,
+    today,
+  });
   assert.equal(rows[0]?.date, "2026-12-23");
   assert.equal(rows[0]?.estimated, false);
-
-  // Different dividends on the two listings: nothing is copied.
-  assert.equal(withUsListingPayDate(nvdDe, { exDividendDate: "2027-03-04", dividendPayDate: "2027-03-25" }, today).dividendPayDate, null);
-  // A pay date already behind us is not copied either.
-  assert.equal(withUsListingPayDate(nvdDe, { exDividendDate: "2026-09-04", dividendPayDate: "2026-10-01" }, today).dividendPayDate, null);
+  // $0.25 × 10 shares after 10% US withholding, in euros.
+  assert.equal(rows[0]?.currency, "EUR");
+  assert.ok(Math.abs(rows[0]!.amount - 0.25 * 10 * 0.9 * 0.86) < 0.01);
 });

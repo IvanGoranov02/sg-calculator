@@ -3,6 +3,7 @@ import { checkRateLimit, clientKeyFromRequest, rateLimitResponse } from "@/lib/r
 import { loadStockAnalysis } from "@/lib/stockAnalysisLoader";
 import type { StockAnalysisLoadProgress } from "@/lib/stockLoadProgress";
 import { INVALID_TICKER_SYMBOL_MESSAGE, isValidStockSymbolInput } from "@/lib/stockSymbol";
+import { usListingForEuYahooSymbol } from "@/lib/t212Ticker";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -22,7 +23,9 @@ type NdjsonLine =
 /** Client-side stock page: JSON, or NDJSON stream when `stream=1` (progress + final bundle). */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const ticker = searchParams.get("ticker")?.trim() || "AAPL";
+  const asked = searchParams.get("ticker")?.trim() || "AAPL";
+  // EU lines of US companies (NVD.DE) get the US company's data, not a second, thinner copy.
+  const ticker = usListingForEuYahooSymbol(asked) ?? asked;
   let forceRefresh = searchParams.get("refresh") === "1";
   const stream = searchParams.get("stream") === "1";
 

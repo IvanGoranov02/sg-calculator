@@ -115,6 +115,7 @@ type HoldingDividendMetrics = {
   yieldOnCost: number | null;
   estAnnualIncome: number | null;
   isPayer: boolean;
+  /** Symbol whose dividend history gives the growth pills (the US listing for NVD.DE). */
   resolvedSymbol: string;
 };
 
@@ -199,6 +200,8 @@ type UpcomingDividendQuote = {
   lastDividendPerShare?: number | null;
   lastDividendDate?: string | null;
   resolvedYahooSymbol?: string | null;
+  /** US listing the dividend figures come from (NVD.DE → NVDA). */
+  dividendSymbol?: string | null;
 };
 
 /**
@@ -247,8 +250,6 @@ function isoDay(value: string | null | undefined): string | null {
  * days after the ex-date, so the window allows that.
  */
 const PAY_AFTER_EX_MAX_DAYS = 100;
-/** An EU line's ex-date this close to the US listing's is the same dividend. */
-const CROSS_LISTING_EX_DAYS = 5;
 
 function daysBetween(fromIso: string, toIso: string): number | null {
   const a = parseIsoUtc(fromIso);
@@ -268,31 +269,6 @@ function upcomingDividendDate(quote: UpcomingDividendQuote, today: string): stri
   return null;
 }
 
-/**
- * EU lines of US companies (NVD.DE, FB2A.DE) carry Yahoo's ex-date but no pay
- * date, so once the ex-date passed the dividend fell off the card although the
- * cash was still to come. Take the pay date from the US listing when both
- * listings name the same ex-date.
- */
-export function withUsListingPayDate<T extends UpcomingDividendQuote>(
-  quote: T,
-  us: { exDividendDate?: string | null; dividendPayDate?: string | null } | null | undefined,
-  today: string,
-): T {
-  const ownPay = isoDay(quote.dividendPayDate);
-  if (!us || (ownPay && ownPay >= today)) return quote;
-  const usPay = isoDay(us.dividendPayDate);
-  const usEx = isoDay(us.exDividendDate);
-  if (!usPay || !usEx || usPay < today) return quote;
-  const lag = daysBetween(usEx, usPay);
-  if (lag == null || lag < 0 || lag > PAY_AFTER_EX_MAX_DAYS) return quote;
-  const ex = isoDay(quote.exDividendDate);
-  if (ex) {
-    const gap = daysBetween(ex, usEx);
-    if (gap == null || Math.abs(gap) > CROSS_LISTING_EX_DAYS) return quote;
-  }
-  return { ...quote, exDividendDate: ex ?? usEx, dividendPayDate: usPay };
-}
 
 const DAY_MS = 86_400_000;
 /** How far a year-ago ex-date may sit from the same slot and still be a match. */
@@ -504,7 +480,7 @@ export function symbolsNeedingExDividendHistory(
   const out: string[] = [];
   for (const [key, quote] of Object.entries(quotes)) {
     if (!quote || upcomingDividendDate(quote, today) || !quoteStillPaysDividends(quote)) continue;
-    const sym = (quote.resolvedYahooSymbol || key).trim().toUpperCase();
+    const sym = (quote.dividendSymbol || quote.resolvedYahooSymbol || key).trim().toUpperCase();
     if (sym && !out.includes(sym)) out.push(sym);
   }
   return out;
@@ -716,6 +692,7 @@ export function buildUpcomingPortfolioDividends(input: {
     const rawQuote = input.quotes[pos.symbol] ?? input.quotes[key];
     if (!rawQuote) continue;
     const history = lookupExDividendHistory(input.exDividendHistory, [
+      rawQuote.dividendSymbol,
       pos.symbol,
       key,
       rawQuote.resolvedYahooSymbol,
@@ -1180,7 +1157,7 @@ function computeHoldingMetrics(
     yieldOnCost,
     estAnnualIncome: estAnnual,
     isPayer,
-    resolvedSymbol: q?.resolvedYahooSymbol ?? h.symbolYahoo,
+    resolvedSymbol: q?.dividendSymbol ?? q?.resolvedYahooSymbol ?? h.symbolYahoo,
   };
 }
 

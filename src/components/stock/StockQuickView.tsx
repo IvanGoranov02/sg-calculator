@@ -199,16 +199,19 @@ function QuickViewBody({ symbol, onClose }: { symbol: string; onClose: () => voi
     ];
   }, [data, c, locale]);
 
+  // The server answers an EU line of a US company (NVD.DE) with the US listing: name that one.
+  const shown = data?.quote.symbol || symbol;
+
   return (
     <div className="flex max-h-[92vh] min-w-0 flex-col overflow-y-auto">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-5 py-4 pr-12">
         <DialogTitle className="min-w-0 flex-1">
-          <CompanyIdentity symbol={symbol} name={data?.quote.name ?? null} size="sm" primaryLabel="name" />
+          <CompanyIdentity symbol={shown} name={data?.quote.name ?? null} size="sm" primaryLabel="name" />
         </DialogTitle>
         <div className="flex shrink-0 items-center gap-2">
-          <WatchlistToggle symbol={symbol} />
+          <WatchlistToggle symbol={shown} />
           <Link
-            href={`/stock/${encodeURIComponent(symbol)}`}
+            href={`/stock/${encodeURIComponent(shown)}`}
             data-full-page
             onClick={() => {
               track("quickview.full", { symbol });

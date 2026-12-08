@@ -22,7 +22,6 @@ import {
   exDividendDatesFromYahooChart,
   growthPillsFromDividendEvents,
   resolveUpcomingDividendCurrency,
-  withUsListingPayDate,
 } from "@/lib/portfolioDividends";
 import type { GrowthPills } from "@/lib/growthPills";
 import {
@@ -48,6 +47,8 @@ export type PortfolioQuoteRow = {
   dividendRate: number | null;
   /** Currency of the annual dividend rate, independent of a broker-overridden price. */
   dividendCurrency?: string;
+  /** US listing the dividend figures were copied from, for an EU line of a US company (NVD.DE → NVDA). */
+  dividendSymbol?: string;
   changePercent: number;
   /** 200-day moving average from Yahoo, when available. */
   twoHundredDayAverage: number | null;
@@ -505,7 +506,10 @@ export async function fetchPortfolioQuotesForHoldings(
     }),
   );
 
-  if (options.includeDividends !== false) await enrichTrailingDividends(out);
+  if (options.includeDividends !== false) {
+    await adoptUsListingDividends(out);
+    await enrichTrailingDividends(out);
+  }
   return out;
 }
 
@@ -531,7 +535,8 @@ export function trailing365DividendSum(chartResult: unknown, currency: string, n
 /** Also enrich broker-merged rows, retaining the Yahoo listing's dividend currency. */
 async function enrichTrailingDividends(rows: Record<string, PortfolioQuoteRow | null>): Promise<void> {
   const now = new Date();
-  const symbols = [...new Set(Object.values(rows).flatMap((row) => row?.resolvedYahooSymbol ? [row.resolvedYahooSymbol] : []))];
+  const dividendSymbol = (row: PortfolioQuoteRow) => row.dividendSymbol ?? row.resolvedYahooSymbol;
+  const symbols = [...new Set(Object.values(rows).flatMap((row) => (row && dividendSymbol(row) ? [dividendSymbol(row)!] : [])))];
   await Promise.all(symbols.map(async (symbol) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -543,7 +548,7 @@ async function enrichTrailingDividends(rows: Record<string, PortfolioQuoteRow | 
         new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Dividend chart timeout")), 8000); }),
       ]);
       for (const row of Object.values(rows)) {
-        if (!row || row.resolvedYahooSymbol !== symbol) continue;
+        if (!row || dividendSymbol(row) !== symbol) continue;
         const listingCurrency = chart.meta.currency ?? row.dividendCurrency ?? row.currency;
         const sum = trailing365DividendSum(chart, listingCurrency, now);
         if (sum > 0 && sum > (row.dividendRate ?? 0)) {
@@ -589,35 +594,42 @@ export async function fetchDividendGrowthFromHistory(symbols: string[]): Promise
 
 /** Past ex-dividend dates (Yahoo chart events) keyed by symbol. Empty when Yahoo has none. */
 /**
- * EU lines of US companies (NVD.DE) have no pay date on Yahoo: read it from the
- * US listing (see withUsListingPayDate). Only paying rows still missing a
- * future pay date are asked, one request per US company.
+ * An EU line of a US company (NVD.DE, FB2A.DE) pays the US company's dividend, so its
+ * dividend figures are the US listing's, copied as they are: dates, per-share cash, annual
+ * rate and yield. Yahoo's EU line lacks pay dates and converts the cash, and its history is
+ * the same company's again. The price stays the EU line's: the holding is valued there.
  */
-export async function addUsListingPayDates(rows: Record<string, PortfolioQuoteRow | null>, today: string): Promise<void> {
-  const want = new Map<string, PortfolioQuoteRow[]>();
-  for (const row of Object.values(rows)) {
-    if (!row || (row.dividendPayDate && row.dividendPayDate >= today)) continue;
-    if (!((row.dividendRate ?? 0) > 0 || (row.dividendYield ?? 0) > 0)) continue;
+export function copyUsListingDividend(row: PortfolioQuoteRow, us: PortfolioQuoteRow, usSymbol: string): PortfolioQuoteRow {
+  const usCurrency = normalizePortfolioCurrency(us.dividendCurrency ?? us.currency);
+  return {
+    ...row,
+    dividendSymbol: usSymbol,
+    dividendYield: us.dividendYield,
+    dividendRate: us.dividendRate,
+    dividendCurrency: usCurrency,
+    exDividendDate: us.exDividendDate ?? null,
+    dividendPayDate: us.dividendPayDate ?? null,
+    lastDividendPerShare: us.lastDividendPerShare ?? null,
+    lastDividendCurrency: us.lastDividendPerShare != null ? (us.lastDividendCurrency ?? usCurrency) : undefined,
+    lastDividendDate: us.lastDividendDate ?? null,
+  };
+}
+
+/** One US quote per company held through EU lines; rows keep their own figures when it fails. */
+async function adoptUsListingDividends(rows: Record<string, PortfolioQuoteRow | null>): Promise<void> {
+  const want = new Map<string, string[]>();
+  for (const [key, row] of Object.entries(rows)) {
+    if (!row) continue;
     const us = usListingForEuYahooSymbol(row.resolvedYahooSymbol ?? row.symbol);
-    if (!us) continue;
-    want.set(us, [...(want.get(us) ?? []), row]);
+    if (us) want.set(us, [...(want.get(us) ?? []), key]);
   }
   await Promise.all(
-    [...want].map(async ([us, list]) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        const qs = await Promise.race([
-          yahooFinance.quoteSummary(us, { modules: ["calendarEvents"] }, { validateResult: false }),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error("US listing timeout")), 8000);
-          }),
-        ]);
-        const dates = { exDividendDate: extractExDividendDate(qs), dividendPayDate: extractDividendPayDate(qs) };
-        for (const row of list) Object.assign(row, withUsListingPayDate(row, dates, today));
-      } catch {
-        // The EU line's own dates stay; projection from history still applies.
-      } finally {
-        if (timer) clearTimeout(timer);
+    [...want].map(async ([us, keys]) => {
+      const usRow = await tryQuoteSymbol(us, us);
+      if (!usRow) return;
+      for (const key of keys) {
+        const row = rows[key];
+        if (row) rows[key] = copyUsListingDividend(row, usRow, us);
       }
     }),
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { StockAnalysisPageClient } from "@/components/stock/StockAnalysisPageClient";
+import { usListingForEuYahooSymbol } from "@/lib/t212Ticker";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,9 @@ export default async function StockTickerPage({ params }: PageProps) {
   }
 
   if (!ticker) redirect("/stock");
+  // An EU line of a US company (NVD.DE) is the same company: one page, the US listing's.
+  const us = usListingForEuYahooSymbol(ticker);
+  if (us) redirect(`/stock/${encodeURIComponent(us)}`);
 
   return <StockAnalysisPageClient ticker={ticker} />;
 }
