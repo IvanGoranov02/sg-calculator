@@ -76,7 +76,7 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
 
   return (
     <StockQuickViewProvider>
-    <div className="flex min-h-dvh bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       {/* Desktop: the rail keeps its width in the layout; hovering opens the sidebar over the page
           instead of pushing it, so charts are not re-laid-out on every animation frame. Pinned
           open, the page makes room once (no animation). */}

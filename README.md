@@ -22,7 +22,7 @@ Open [http://localhost:3000](http://localhost:3000). Data is fetched on the **se
 
 ### Production domain
 
-The canonical site is [https://vrozex.com](https://vrozex.com). `www.vrozex.com` redirects there (auth callbacks are left on the host the provider used). `sg-calculator-seven.vercel.app` still serves the app. Metadata, the sitemap, and Open Graph URLs use `NEXT_PUBLIC_SITE_URL` when it is set to something other than that old host, and `https://vrozex.com` otherwise. Sign-in still follows `AUTH_URL` and the Google OAuth client, which are set outside this repo.
+The canonical site is [https://vrozex.com](https://vrozex.com). Public contact is [contact@vrozex.com](mailto:contact@vrozex.com). `www.vrozex.com` redirects there (auth callbacks are left on the host the provider used). `sg-calculator-seven.vercel.app` still serves the app. Metadata, the sitemap, and Open Graph URLs use `NEXT_PUBLIC_SITE_URL` when it is set to something other than that old host, and `https://vrozex.com` otherwise. Sign-in still follows `AUTH_URL` and the Google OAuth client, which are set outside this repo.
 
 ### Deploy on Vercel
 
