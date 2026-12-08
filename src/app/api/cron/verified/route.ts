@@ -1,3 +1,4 @@
+import { pruneEvents } from "@/lib/analytics/store";
 import { runQueue } from "@/lib/verified/service";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ function authorized(request: Request): boolean {
 export async function GET(request: Request) {
   if (!authorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
+    // Old site statistics go once a day (first slot); cheap and keeps the free database small.
+    if (new Date().getUTCHours() < 5) await pruneEvents().catch(() => undefined);
     const run = await runQueue(BUDGET_MS);
     return Response.json({ ok: true, processed: run.processed.length, remaining: run.remaining, done: run.processed, ms: run.ms });
   } catch {

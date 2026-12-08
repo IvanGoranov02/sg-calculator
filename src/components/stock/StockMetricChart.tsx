@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { track } from "@/lib/analytics/track";
 import { formatCurrency, formatCurrencyEur, formatVolume } from "@/lib/format";
 import { computeGrowthPills, computePriceHorizonCagr } from "@/lib/growthPills";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
@@ -310,6 +311,7 @@ export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
                 aria-selected={range === id}
                 title={c.span[id]}
                 onClick={() => {
+                  track("chart.range", { range: id });
                   setRange(id);
                   setHover(null);
                   setHoverX(null);
@@ -336,7 +338,10 @@ export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
               setAnchorX(hoverX);
             }
           }}
-          onMouseUp={() => setAnchor(null)}
+          onMouseUp={() => {
+            if (measure) track("chart.measure", { range });
+            setAnchor(null);
+          }}
           onMouseLeave={() => {
             setHover(null);
             setHoverX(null);

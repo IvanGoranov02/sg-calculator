@@ -4,6 +4,7 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { CompanyIdentity } from "@/components/company/CompanyIdentity";
+import { track } from "@/lib/analytics/track";
 import { WatchlistToggle } from "@/components/watchlist/WatchlistToggle";
 import { Button } from "@/components/ui/button";
 import { resolveNextEarningsOrEstimate } from "@/lib/calendarEvents";
@@ -150,7 +151,10 @@ export function StockLiveHeader({
                   size="sm"
                   variant="outline"
                   className="shrink-0 text-xs"
-                  onClick={onForceRefresh}
+                  onClick={() => {
+                    track("stock.refresh", { symbol: quote.symbol });
+                    onForceRefresh();
+                  }}
                   disabled={refreshing}
                 >
                   {refreshing ? t("stock.refreshing") : t("stock.refreshData")}
@@ -216,7 +220,10 @@ export function StockLiveHeader({
                 size="sm"
                 variant={ccy === "usd" ? "secondary" : "ghost"}
                 className="h-7 px-2.5 font-mono text-[11px]"
-                onClick={() => persistCcy("usd")}
+                onClick={() => {
+                  track("currency.switch", { to: "usd" });
+                  persistCcy("usd");
+                }}
               >
                 USD
               </Button>
@@ -227,7 +234,11 @@ export function StockLiveHeader({
                 className="h-7 px-2.5 font-mono text-[11px]"
                 disabled={!canEur}
                 title={!canEur ? t("stock.eurUnavailable") : undefined}
-                onClick={() => canEur && persistCcy("eur")}
+                onClick={() => {
+                  if (!canEur) return;
+                  track("currency.switch", { to: "eur" });
+                  persistCcy("eur");
+                }}
               >
                 EUR
               </Button>

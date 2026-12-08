@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 
 import { FundamentalChartCard, type FundamentalSeries } from "@/components/stock/FundamentalChartCard";
+import { track } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
@@ -468,7 +469,10 @@ export function FundamentalsChartsSection({ data, symbol }: FundamentalsChartsSe
             aria-label={t("chartsFund.filterTimeRange")}
             className={selectClass}
             value={timeRange}
-            onChange={(e) => setTimeRange(e.target.value as ChartTimeRange)}
+            onChange={(e) => {
+              track("fundamentals.range", { value: e.target.value });
+              setTimeRange(e.target.value as ChartTimeRange);
+            }}
           >
             <option value="5y">{t("chartsFund.range5y")}</option>
             <option value="3y">{t("chartsFund.range3y")}</option>
@@ -522,7 +526,10 @@ export function FundamentalsChartsSection({ data, symbol }: FundamentalsChartsSe
                 "rounded-lg",
                 freq === "quarterly" && "bg-primary text-primary-foreground hover:bg-primary/90",
               )}
-              onClick={() => setFreq("quarterly")}
+              onClick={() => {
+                track("fundamentals.freq", { value: "quarterly" });
+                setFreq("quarterly");
+              }}
               disabled={!hasQuarterly}
               title={!hasQuarterly ? t("chartsFund.quarterlyUnavailable") : undefined}
             >
@@ -536,7 +543,10 @@ export function FundamentalsChartsSection({ data, symbol }: FundamentalsChartsSe
                 "rounded-lg",
                 freq === "annual" && "bg-primary text-primary-foreground hover:bg-primary/90",
               )}
-              onClick={() => setFreq("annual")}
+              onClick={() => {
+                track("fundamentals.freq", { value: "annual" });
+                setFreq("annual");
+              }}
             >
               {t("chartsFund.annual")}
             </Button>

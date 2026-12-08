@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { GrowthPillsGroup } from "@/components/stock/GrowthPillsRow";
+import { track } from "@/lib/analytics/track";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrencyCompact, formatPercent } from "@/lib/format";
 import { computeGrowthPills, type GrowthPillsEntry } from "@/lib/growthPills";
@@ -117,7 +118,8 @@ export function SegmentsSection({ data }: { data: StockAnalysisBundle }) {
 
   const shown = model.series.filter((s) => !hidden.has(s.name));
   const allShown = shown.length === model.series.length;
-  const toggle = (name: string) =>
+  const toggle = (name: string) => {
+    track("segments.toggle", { line: name });
     setHidden((prev) => {
       const next = new Set(prev);
       if (next.has(name)) next.delete(name);
@@ -125,6 +127,7 @@ export function SegmentsSection({ data }: { data: StockAnalysisBundle }) {
       else if (model.series.length - next.size > 1) next.add(name);
       return next;
     });
+  };
 
   // Growth under the chart: for the whole company while every line is on, otherwise for each line picked.
   const sumOf = (row: Record<string, number | string>, names: string[]) => {

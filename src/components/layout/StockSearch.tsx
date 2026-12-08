@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
 import { Check, Plus, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -131,6 +132,7 @@ function StockSearch({ target, compact }: StockSearchProps) {
     setOpen(false);
     setHighlighted(-1);
     setQuery(sym);
+    track("search.submit", { symbol: sym, target });
     if (target === "stock") {
       const match = companies.find((c) => c.s === sym);
       pushRecentStockSearch(sym, match?.n);

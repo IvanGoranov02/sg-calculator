@@ -2,6 +2,7 @@
 
 import { Bookmark } from "lucide-react";
 
+import { track } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { WATCHLIST_MAX } from "@/lib/watchlistStorage";
@@ -27,7 +28,10 @@ export function WatchlistToggle({ symbol }: WatchlistToggleProps) {
       className="shrink-0 gap-2 border-border"
       disabled={full}
       title={full ? t("watchlist.fullTitle", { max: WATCHLIST_MAX }) : undefined}
-      onClick={() => void Promise.resolve(toggle(symbol))}
+      onClick={() => {
+        track(saved ? "watchlist.remove" : "watchlist.add", { symbol });
+        void Promise.resolve(toggle(symbol));
+      }}
     >
       <Bookmark className={cn("size-4", saved && "fill-amber-400 text-amber-400")} aria-hidden />
       {saved ? t("watchlist.saved") : t("watchlist.toggle")}

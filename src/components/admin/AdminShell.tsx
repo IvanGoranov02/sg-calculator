@@ -22,6 +22,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <Link href="/admin/verified" className="text-sm text-muted-foreground hover:text-foreground">
               Verified
             </Link>
+            <Link href="/admin/analytics" className="text-sm text-muted-foreground hover:text-foreground">
+              Statistics
+            </Link>
             <span className="hidden text-xs text-muted-foreground sm:inline">·</span>
             <Link
               href="/dashboard"

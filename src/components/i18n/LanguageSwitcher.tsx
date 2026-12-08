@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
 import { Languages } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ export function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n();
 
   function select(next: AppLocale) {
+    if (next !== locale) track("language.switch", { to: next });
     setLocale(next);
   }
 

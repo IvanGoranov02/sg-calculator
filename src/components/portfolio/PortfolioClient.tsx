@@ -1,6 +1,7 @@
 "use client";
 
 import { DataFreshness } from "@/components/layout/DataFreshness";
+import { track } from "@/lib/analytics/track";
 import { Download, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -593,6 +594,7 @@ export function PortfolioClient() {
   async function onSaveT212(e: FormEvent) {
     e.preventDefault();
     if (!apiKey.trim() || !apiSecret.trim()) return;
+    track("portfolio.t212Connect", { env: t212Env });
     setSavingCreds(true);
     setError(null);
     try {
@@ -853,6 +855,7 @@ export function PortfolioClient() {
   }, [holdings, quotes, fx]);
 
   function exportHoldingsCsv() {
+    track("portfolio.export");
     const csv = toCsv(
       ["Symbol", "Name", "Source", "Quantity", "Avg price", "Price", "Currency", "Market value", "Cost", "P/L", "P/L %", "Est. annual dividends"],
       rows.map(({ h, q, qQty, qAvg, holdingCcy, priceInHolding, mv, cost, pl, plPct, estAnnual }) => [
@@ -1010,7 +1013,10 @@ export function PortfolioClient() {
     <Tabs
       className="gap-6 sm:gap-8"
       value={portfolioView}
-      onValueChange={(v) => setPortfolioView(v === "dividends" ? "dividends" : "holdings")}
+      onValueChange={(v) => {
+        track("portfolio.tab", { tab: String(v) });
+        setPortfolioView(v === "dividends" ? "dividends" : "holdings");
+      }}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-4">
         <div className="flex min-w-0 flex-col">
@@ -1033,7 +1039,10 @@ export function PortfolioClient() {
           type="button"
           variant="outline"
           className="shrink-0 border-border"
-          onClick={() => void refreshPortfolioData()}
+          onClick={() => {
+            track("portfolio.refresh");
+            void refreshPortfolioData();
+          }}
           disabled={loading || syncing}
           aria-busy={loading || syncing}
         >

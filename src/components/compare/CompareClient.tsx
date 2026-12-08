@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { track } from "@/lib/analytics/track";
 import { useEffect, useMemo, useState } from "react";
 
 import { CompareLeads } from "@/components/compare/CompareLeads";
@@ -103,6 +104,7 @@ export function CompareClient({ initialSlots }: { initialSlots: CompareSlots }) 
   }, [fetchKey, symbols, slots, t]);
 
   function setSlot(index: 0 | 1, ticker: string) {
+    track("compare.add", { symbol: ticker, slot: index });
     setSlots((prev) => assignCompareSlot(prev, index, ticker));
   }
 

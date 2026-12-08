@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 
+import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
 import { AuthSessionProvider } from "@/components/auth/AuthSessionProvider";
 import { SiteContentRuntime } from "@/components/editor/SiteContentRuntime";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
@@ -46,6 +47,7 @@ export default function RootLayout({
             <AuthSessionProvider>
               {children}
               <SiteContentRuntime />
+              <AnalyticsTracker />
             </AuthSessionProvider>
           </PreferencesProvider>
         </LocaleProvider>

@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -67,6 +68,7 @@ export function StockLandingSearch({ hrefForSymbol }: StockLandingSearchProps) {
     setOpen(false);
     setHighlighted(-1);
     pushRecentStockSearch(sym, name);
+    track("search.submit", { symbol: sym, target: "landing" });
     const href = hrefForSymbol
       ? hrefForSymbol(sym)
       : `/stock/${encodeURIComponent(sym)}`;
