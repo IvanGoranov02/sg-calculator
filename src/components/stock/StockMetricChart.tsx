@@ -82,6 +82,9 @@ export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
   const [hover, setHover] = useState<number | null>(null);
   /** Where the left button went down; with `hover` it spans the move being measured. */
   const [anchor, setAnchor] = useState<number | null>(null);
+  /** Pixel x of the hovered / anchored point as the chart itself placed it, so the band sits exactly on the line. */
+  const [hoverX, setHoverX] = useState<number | null>(null);
+  const [anchorX, setAnchorX] = useState<number | null>(null);
 
   const rate = data.eurPerUsd;
   const eur = displayCurrency === "eur" && rate != null && Number.isFinite(rate) && rate > 0;
@@ -160,17 +163,22 @@ export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
           const from = model.rows[a]!;
           const to = model.rows[b]!;
           const move = to.close - from.close;
-          return { a, b, from, to, move, pct: from.close > 0 ? (move / from.close) * 100 : 0, last: model.rows.length - 1 };
+          return { a, b, from, to, move, pct: from.close > 0 ? (move / from.close) * 100 : 0 };
         })()
       : null;
   // The line colour follows the whole range, not the point under the pointer.
   const rangeUp = model ? model.last >= model.base : true;
 
-  const onMove = useCallback((state: { activeTooltipIndex?: number | string | null } | undefined) => {
-    const idx = state?.activeTooltipIndex;
-    const n = idx == null ? NaN : Number(idx);
-    setHover(Number.isFinite(n) ? n : null);
-  }, []);
+  const onMove = useCallback(
+    (state: { activeTooltipIndex?: number | string | null; activeCoordinate?: { x: number } } | undefined) => {
+      const idx = state?.activeTooltipIndex;
+      const n = idx == null ? NaN : Number(idx);
+      setHover(Number.isFinite(n) ? n : null);
+      const x = state?.activeCoordinate?.x;
+      setHoverX(typeof x === "number" && Number.isFinite(x) ? x : null);
+    },
+    [],
+  );
 
   // Built once per range / data; hovering only updates the headline, so the chart itself is not redrawn.
   const chart = useMemo(() => {
@@ -304,6 +312,7 @@ export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
                 onClick={() => {
                   setRange(id);
                   setHover(null);
+                  setHoverX(null);
                   setAnchor(null);
                 }}
                 className={cn(
@@ -322,27 +331,31 @@ export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
         <div
           className="relative h-64 min-w-0 cursor-crosshair select-none sm:h-72 lg:h-80"
           onMouseDown={(e) => {
-            if (e.button === 0 && hover != null) setAnchor(hover);
+            if (e.button === 0 && hover != null) {
+              setAnchor(hover);
+              setAnchorX(hoverX);
+            }
           }}
           onMouseUp={() => setAnchor(null)}
           onMouseLeave={() => {
             setHover(null);
+            setHoverX(null);
             setAnchor(null);
           }}
         >
           {chart}
-          {/* Measured span drawn on top of the chart (plot area: right of it is the 64px price scale,
-              top margin 6px, date axis 24px), so dragging never redraws the chart itself. */}
-          {measure ? (
-            <div className="pointer-events-none absolute bottom-6 left-0 right-16 top-1.5" aria-hidden>
+          {/* Measured span drawn on top of the chart between the two points' own pixel positions
+              (top margin 6px, date axis 24px), so dragging never redraws the chart itself. */}
+          {measure && anchorX != null && hoverX != null ? (
+            <div className="pointer-events-none absolute inset-x-0 bottom-6 top-1.5" aria-hidden>
               <div
                 className={cn(
                   "absolute inset-y-0 border-x border-dashed",
                   measure.move >= 0 ? "border-emerald-400/70 bg-emerald-400/10" : "border-red-400/70 bg-red-400/10",
                 )}
                 style={{
-                  left: `${(measure.a / Math.max(1, measure.last)) * 100}%`,
-                  width: `${((measure.b - measure.a) / Math.max(1, measure.last)) * 100}%`,
+                  left: Math.min(anchorX, hoverX),
+                  width: Math.abs(hoverX - anchorX),
                 }}
               />
             </div>
