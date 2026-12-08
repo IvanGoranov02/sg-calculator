@@ -22,17 +22,20 @@ import {
   mergePeriods,
   nextCheckTime,
   planStoreChanges,
+  releasePeriods,
   rowsToStatements,
   secPeriods,
   storeCoverage,
   yahooPeriods,
   type MergeIssue,
   type PeriodRow,
+  type ReleaseQuarter,
   type StoreStatements,
 } from "@/lib/verified/periods";
 import { SEGMENT_SYMBOLS, refreshSegmentsIfDue, segmentsDue } from "@/lib/verified/segments";
 import { UNIVERSE, isInUniverse } from "@/lib/verified/universe";
 import { buildStatementsFromFacts } from "@/lib/verified/verify";
+import { yahooFinance } from "@/lib/yahooFinanceClient";
 import { fetchYahooFundamentalsPayload } from "@/lib/yahooFundamentalsMerge";
 import { acceptBackfill, alphaVantageKey, alphaVantagePeriods, fetchAlphaVantageStatements } from "@/lib/verified/alphaVantage";
 
@@ -77,14 +80,43 @@ export type FreshCompany = {
   /** Filing periods alone (before the merge), for the company-level verdict. */
   secAnnual: number;
   secQuarters: number;
+  /** Quarters as announced (revenue, net income), which arrive before the statements. */
+  release: ReleaseQuarter[];
 };
+
+/**
+ * Revenue and net income per quarter from Yahoo's earnings summary. It is updated on the day
+ * results are announced, while the statements (SEC and Yahoo alike) wait for the quarterly
+ * report, which can come weeks later.
+ */
+async function fetchReleaseQuarters(symbol: string): Promise<ReleaseQuarter[]> {
+  try {
+    const r = await yahooFinance.quoteSummary(symbol, { modules: ["earnings"] });
+    const fin = r.earnings?.financialsChart?.quarterly ?? [];
+    const ends = new Map<string, number>();
+    for (const e of r.earnings?.earningsChart?.quarterly ?? []) {
+      const end = (e as { periodEndDate?: unknown }).periodEndDate;
+      if (typeof end === "number" && end > 0) ends.set(String(e.date), end);
+    }
+    const out: ReleaseQuarter[] = [];
+    for (const q of fin) {
+      const end = ends.get(String(q.date));
+      if (end == null || typeof q.revenue !== "number" || typeof q.earnings !== "number") continue;
+      out.push({ periodEnd: new Date(end * 1000).toISOString().slice(0, 10), revenue: q.revenue, netIncome: q.earnings });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
 
 /** Ask both sources and merge them period by period. No database access. */
 export async function fetchFreshCompany(symbolRaw: string): Promise<FreshCompany> {
   const symbol = symbolRaw.trim().toUpperCase();
-  const [facts, yahoo] = await Promise.all([
+  const [facts, yahoo, release] = await Promise.all([
     lookupCik(symbol).then((entry) => (entry ? fetchCompanyFacts(entry.cik) : null)),
     fetchYahooFundamentalsPayload(symbol),
+    fetchReleaseQuarters(symbol),
   ]);
   const statements = facts ? buildStatementsFromFacts(symbol, facts) : null;
   const sec = statements ? secPeriods(statements, facts ? bankSeriesFromCompanyFacts(facts) : null) : [];
@@ -107,6 +139,7 @@ export async function fetchFreshCompany(symbolRaw: string): Promise<FreshCompany
     hasSec: sec.length > 0,
     secAnnual: sec.filter((p) => p.kind === "A").length,
     secQuarters: sec.filter((p) => p.kind === "Q").length,
+    release,
   };
 }
 
@@ -160,13 +193,25 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
       rows = applyStoreChanges(rows, extra);
     }
   }
+  // Results announced, report not filed yet: keep the announced figures until it is.
+  if (fresh.profile === "general") {
+    const announced = releasePeriods(fresh.release, rows).map(
+      (p): PeriodRow => ({ symbol, kind: p.kind, end: p.end, trust: "single", source: "release", data: p.data }),
+    );
+    if (announced.length) {
+      const add = planStoreChanges(rows, announced);
+      if (add.upserts.length || add.deletes.length) await writePeriods(symbol, add);
+      rows = applyStoreChanges(rows, add);
+    }
+  }
   const cov = storeCoverage(rows);
   const status = companyStatus(rows, fresh);
   const latest = rows.filter((r) => r.kind === "Q").pop();
-  // The newest quarter came from one source although the company files with the SEC: the
-  // filing usually follows within days and upgrades the row.
+  // The newest quarter came from one source although the company files with the SEC, or only
+  // its announcement is known: the report usually follows within days and replaces the row.
   const awaitingConfirmation =
-    fresh.hasSec && latest?.trust === "single" && now - Date.parse(latest.end) < 100 * DAY_MS;
+    (latest?.data.prelim === true && now - Date.parse(latest.end) < 150 * DAY_MS) ||
+    (fresh.hasSec && latest?.trust === "single" && now - Date.parse(latest.end) < 100 * DAY_MS);
   await saveCompanyState({
     symbol,
     name: fresh.name ?? prev?.name ?? null,

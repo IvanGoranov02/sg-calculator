@@ -194,8 +194,11 @@ export function buildQuarterlyChartRows(
   const bsByDate = new Map(bsRows.map((b) => [b.date.slice(0, 10), b]));
   return inc.map((r, i) => {
     const d = periodEnds[i]!;
-    const cf = sideRowByIncomeDate(d, cfByDate, cfRows);
-    const bs = sideRowByIncomeDate(d, bsByDate, bsRows);
+    // Announced quarter, report not filed yet: only revenue and net income are known; cash flow
+    // and balance sheet rows for it are placeholders, so they are not drawn.
+    const prelim = r.prelim === true;
+    const cf = prelim ? undefined : sideRowByIncomeDate(d, cfByDate, cfRows);
+    const bs = prelim ? undefined : sideRowByIncomeDate(d, bsByDate, bsRows);
     const rev = r.revenue;
     const ebitda = r.ebitda ?? null;
     return {
@@ -205,10 +208,10 @@ export function buildQuarterlyChartRows(
       revenue: r.revenue,
       netIncome: r.netIncome,
       operatingIncome: r.operatingIncome ?? null,
-      grossProfit: r.grossProfit,
-      operatingExpenses: r.operatingExpenses,
+      grossProfit: prelim ? null : r.grossProfit,
+      operatingExpenses: prelim ? null : r.operatingExpenses,
       ebitda,
-      grossMargin: safePct(r.grossProfit, rev),
+      grossMargin: prelim ? null : safePct(r.grossProfit, rev),
       operatingMargin: r.operatingIncome != null ? safePct(r.operatingIncome, rev) : null,
       netMargin: safePct(r.netIncome, rev),
       ebitdaMargin: ebitda != null && rev !== 0 ? safePct(ebitda, rev) : null,

@@ -80,6 +80,11 @@ export type IncomeStatementQuarter = {
   ebitda?: number;
   dilutedEps?: number;
   dilutedAverageShares?: number;
+  /**
+   * Preliminary: results are announced but the quarterly report is not filed yet, so only
+   * revenue and net income are known. Other lines of this quarter are unknown, not zero.
+   */
+  prelim?: boolean;
 };
 
 export type BalanceSheetQuarter = {

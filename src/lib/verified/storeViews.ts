@@ -25,9 +25,11 @@ const ratio = (a: number | null | undefined, b: number | null | undefined): numb
  * does not hold an unbroken year (plus the year-ago quarter for growth).
  */
 export function ttmMetricsFromRows(rows: PeriodRow[]): StoreTtmMetrics | null {
-  const cov = storeCoverage(rows);
+  // Trailing figures need every line, so they stop at the last quarter with filed statements.
+  const filed = rows.filter((r) => !r.data.prelim);
+  const cov = storeCoverage(filed);
   if (cov.contiguousQuarters < 4) return null;
-  const quarters = rows.filter((r) => r.kind === "Q").sort((a, b) => a.end.localeCompare(b.end));
+  const quarters = filed.filter((r) => r.kind === "Q").sort((a, b) => a.end.localeCompare(b.end));
   const last4 = quarters.slice(-4);
   const bank = last4.some((q) => q.data.bank != null);
   const sum = (pick: (r: PeriodRow) => number | null | undefined): number | null => {

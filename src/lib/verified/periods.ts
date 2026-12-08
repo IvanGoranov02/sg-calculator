@@ -28,8 +28,11 @@ import type { Bs, Cf, Fin, YahooFundamentalsPayload } from "@/lib/yahooFundament
  */
 export type Trust = "verified" | "filed" | "disputed" | "single";
 export type PeriodKind = "A" | "Q";
-/** "alphavantage": older quarters filled in where the two free sources stop short. */
-export type PeriodSource = "sec" | "yahoo" | "sec+yahoo" | "alphavantage";
+/**
+ * "alphavantage": older quarters filled in where the two free sources stop short.
+ * "release": the newest quarter from the earnings announcement, before its report is filed.
+ */
+export type PeriodSource = "sec" | "yahoo" | "sec+yahoo" | "alphavantage" | "release";
 
 const TRUST_RANK: Record<Trust, number> = { single: 1, disputed: 2, filed: 2, verified: 3 };
 
@@ -43,6 +46,8 @@ export type PeriodData = {
   bs?: BsLines;
   dps?: number | null;
   bank?: BankLines;
+  /** Announced, report not filed yet: only revenue and net income; replaced by the report. */
+  prelim?: boolean;
 };
 
 export type PeriodRow = {
@@ -448,11 +453,76 @@ export function planStoreChanges(existing: PeriodRow[], fresh: PeriodRow[], forc
       upserts.push(f);
       continue;
     }
-    if (!force && TRUST_RANK[f.trust] <= TRUST_RANK[old.trust]) continue;
+    // An announced-only quarter gives way to any source that has the full statements.
+    const upgradesPrelim = old.data.prelim === true && f.data.prelim !== true;
+    if (!force && !upgradesPrelim && TRUST_RANK[f.trust] <= TRUST_RANK[old.trust]) continue;
     if (old.end !== f.end) deletes.push({ kind: old.kind, end: old.end });
     upserts.push(f);
   }
+  // A preliminary quarter dated a little differently from the filed one is still that quarter.
+  const deleted = new Set(deletes.map((d) => `${d.kind}|${d.end}`));
+  for (const old of existing) {
+    if (old.kind !== "Q" || old.data.prelim !== true || deleted.has(`Q|${old.end}`)) continue;
+    if (upserts.some((u) => u.end === old.end)) continue;
+    const filed = fresh.some((f) => f.kind === "Q" && f.data.prelim !== true && Math.abs(dayGap(f.end, old.end)) <= PRELIM_MATCH_DAYS);
+    if (filed) deletes.push({ kind: "Q", end: old.end });
+  }
   return { upserts, deletes };
+}
+
+const PRELIM_MATCH_DAYS = 45;
+
+/** One quarter as announced: revenue and net income, dated by the source at a month end. */
+export type ReleaseQuarter = { periodEnd: string; revenue: number; netIncome: number };
+
+const lastDayOfMonth = (iso: string) => {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() === d.getUTCDate();
+};
+
+/** Quarter end after `prevEnd`: month ends stay month ends; 52/53-week years move 13 weeks. */
+function nextQuarterEnd(prevEnd: string): string {
+  const d = new Date(`${prevEnd}T12:00:00Z`);
+  if (lastDayOfMonth(prevEnd)) return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 4, 0)).toISOString().slice(0, 10);
+  return new Date(d.getTime() + 91 * DAY_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Quarters announced after the newest stored one, as preliminary rows (revenue and net income
+ * only). Taken only when the announcement source agrees with quarters already stored (same
+ * currency and units), and only for the quarters directly following the stored ones.
+ */
+export function releasePeriods(entries: ReleaseQuarter[], known: PeriodRow[]): SourcePeriod[] {
+  const knownQ = known.filter((r) => r.kind === "Q").sort((a, b) => a.end.localeCompare(b.end));
+  const last = knownQ[knownQ.length - 1];
+  if (!last) return [];
+  const usable = entries
+    .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.periodEnd) && Number.isFinite(e.revenue) && e.revenue > 0 && Number.isFinite(e.netIncome))
+    .sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
+  let agreed = 0;
+  for (const e of usable) {
+    const same = nearestBy(knownQ, (r) => r.end, e.periodEnd, LOOSE_MATCH_DAYS);
+    if (!same) continue;
+    if (same.data.prelim) continue;
+    const inc = same.data.inc;
+    if (!agrees(inc.revenue, e.revenue, CROSS_TOLERANCE) || !agrees(inc.netIncome, e.netIncome, CROSS_TOLERANCE, inc.revenue)) return [];
+    agreed++;
+  }
+  if (agreed === 0) return [];
+  const out: SourcePeriod[] = [];
+  let prevEnd = last.end;
+  for (const e of usable) {
+    if (dayGap(last.end, e.periodEnd) <= PRELIM_MATCH_DAYS) continue;
+    const end = nextQuarterEnd(prevEnd);
+    if (Math.abs(dayGap(end, e.periodEnd)) > 20 || out.length >= 2) break;
+    out.push({
+      kind: "Q",
+      end,
+      data: { inc: { revenue: e.revenue, grossProfit: 0, operatingExpenses: 0, netIncome: e.netIncome }, prelim: true },
+    });
+    prevEnd = end;
+  }
+  return out;
 }
 
 /** Rows after applying a plan (what the table will contain). */
@@ -544,9 +614,16 @@ export function rowsToStatements(symbol: string, name: string, currency: string,
   const income: IncomeStatementAnnual[] = annual.map((r) => ({ date: r.end, symbol, fiscalYear: fy(r), ...r.data.inc }));
   const cashFlow: CashFlowAnnual[] = annual.map((r) => ({ date: r.end, symbol, fiscalYear: fy(r), ...(r.data.cf ?? EMPTY_CF) }));
   const balanceSheet: BalanceSheetAnnual[] = annual.map((r) => ({ date: r.end, symbol, fiscalYear: fy(r), ...(r.data.bs ?? EMPTY_BS) }));
-  const incomeQuarterly: IncomeStatementQuarter[] = quarters.map((r) => ({ date: r.end, symbol, ...r.data.inc }));
-  const cashFlowQuarterly: CashFlowQuarter[] = quarters.map((r) => ({ date: r.end, symbol, ...(r.data.cf ?? EMPTY_CF) }));
-  const balanceSheetQuarterly: BalanceSheetQuarter[] = quarters.map((r) => ({ date: r.end, symbol, ...(r.data.bs ?? EMPTY_BS) }));
+  const incomeQuarterly: IncomeStatementQuarter[] = quarters.map((r) => ({
+    date: r.end,
+    symbol,
+    ...r.data.inc,
+    ...(r.data.prelim ? { prelim: true } : {}),
+  }));
+  // Preliminary quarters have no cash flow or balance sheet yet: none is made up for them.
+  const full = quarters.filter((r) => !r.data.prelim);
+  const cashFlowQuarterly: CashFlowQuarter[] = full.map((r) => ({ date: r.end, symbol, ...(r.data.cf ?? EMPTY_CF) }));
+  const balanceSheetQuarterly: BalanceSheetQuarter[] = full.map((r) => ({ date: r.end, symbol, ...(r.data.bs ?? EMPTY_BS) }));
   const dividendQuarterly = quarters.map((r) => ({ date: r.end, dividendPerShare: r.data.dps ?? null }));
   const bankAnnual = annual.filter((r) => r.data.bank).map((r) => ({ date: r.end, fiscalYear: fy(r), ...(r.data.bank as BankLines) }));
   const bankQuarterly = quarters.filter((r) => r.data.bank).map((r) => ({ date: r.end, ...(r.data.bank as BankLines) }));
