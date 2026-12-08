@@ -34,6 +34,7 @@ import { SEGMENT_SYMBOLS, refreshSegmentsIfDue, segmentsDue } from "@/lib/verifi
 import { UNIVERSE, isInUniverse } from "@/lib/verified/universe";
 import { buildStatementsFromFacts } from "@/lib/verified/verify";
 import { fetchYahooFundamentalsPayload } from "@/lib/yahooFundamentalsMerge";
+import { acceptBackfill, alphaVantageKey, alphaVantagePeriods, fetchAlphaVantageStatements } from "@/lib/verified/alphaVantage";
 
 /**
  * Bump when the way periods are built changes (normalizer fix, new stored lines). Companies
@@ -148,7 +149,17 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
   const force = opts?.force === true || (prev != null && prev.version !== STORE_VERSION);
   const changes = planStoreChanges(existing, fresh.rows, force);
   if (changes.upserts.length || changes.deletes.length) await writePeriods(symbol, changes);
-  const rows = applyStoreChanges(existing, changes);
+  let rows = applyStoreChanges(existing, changes);
+  let backfill = carriedBackfillMarker(prev, force);
+  if (!backfill && wantsBackfill(fresh.profile, rows)) {
+    const out = await backfillQuarters(symbol, rows, fresh.currency ?? prev?.currency ?? null);
+    backfill = out.marker;
+    if (out.rows.length) {
+      const extra = planStoreChanges(rows, out.rows);
+      if (extra.upserts.length || extra.deletes.length) await writePeriods(symbol, extra);
+      rows = applyStoreChanges(rows, extra);
+    }
+  }
   const cov = storeCoverage(rows);
   const status = companyStatus(rows, fresh);
   const latest = rows.filter((r) => r.kind === "Q").pop();
@@ -162,13 +173,21 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
     currency: fresh.currency ?? prev?.currency ?? null,
     profile: fresh.profile,
     status,
-    issues: fresh.issues.length ? fresh.issues : rows.length ? [] : [{ code: "no_data", message: "Neither source has statements for this symbol." }],
+    issues: [
+      ...(fresh.issues.length ? fresh.issues : rows.length ? [] : [{ code: "no_data", message: "Neither source has statements for this symbol." }]),
+      ...(backfill ? [backfill] : []),
+    ],
     latestQuarter: cov.latestQuarter,
     periods: cov.total,
     verifiedPeriods: cov.verified,
     full: cov.full,
     version: STORE_VERSION,
-    nextCheckAt: new Date(nextCheckTime(cov, { now, hasRows: rows.length > 0, awaitingConfirmation })),
+    // Out of today's requests: try the older quarters again tomorrow.
+    nextCheckAt: new Date(
+      backfill?.code === BACKFILL_WAIT
+        ? Math.min(nextCheckTime(cov, { now, hasRows: rows.length > 0, awaitingConfirmation }), now + DAY_MS)
+        : nextCheckTime(cov, { now, hasRows: rows.length > 0, awaitingConfirmation }),
+    ),
     built: true,
   });
   return {
@@ -179,6 +198,64 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
     added: changes.upserts.length,
     latestQuarter: cov.latestQuarter,
     issues: fresh.issues,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Older quarters from a third source                                   */
+/* ------------------------------------------------------------------ */
+
+const BACKFILL_DONE = "backfill_done";
+const BACKFILL_NONE = "backfill_none";
+const BACKFILL_WAIT = "backfill_wait";
+
+/** A finished attempt (filled or nothing usable) is not repeated; an admin rebuild tries again. */
+function carriedBackfillMarker(prev: CompanyRow | null, force: boolean): MergeIssue | null {
+  if (force || !prev) return null;
+  return prev.issues.find((i) => i.code === BACKFILL_DONE || i.code === BACKFILL_NONE) ?? null;
+}
+
+/** Short quarterly history that the third source may extend (banks report other lines there). */
+function wantsBackfill(profile: "bank" | "general", rows: PeriodRow[]): boolean {
+  return alphaVantageKey() != null && profile === "general" && rows.length > 0 && !storeCoverage(rows).full;
+}
+
+/** Stored companies whose older quarters should be asked for now. */
+export function backfillDue(
+  c: Pick<CompanyRow, "profile" | "full" | "periods" | "issues" | "nextCheckAt">,
+  now = Date.now(),
+): boolean {
+  if (alphaVantageKey() == null || c.profile !== "general" || c.full || c.periods === 0) return false;
+  if (c.issues.some((i) => i.code === BACKFILL_DONE || i.code === BACKFILL_NONE)) return false;
+  const waiting = c.issues.some((i) => i.code === BACKFILL_WAIT);
+  return !waiting || (c.nextCheckAt != null && Date.parse(c.nextCheckAt) <= now);
+}
+
+async function backfillQuarters(
+  symbol: string,
+  rows: PeriodRow[],
+  currency: string | null,
+): Promise<{ rows: PeriodRow[]; marker: MergeIssue }> {
+  const got = await fetchAlphaVantageStatements(symbol);
+  if (!got.ok) {
+    return {
+      rows: [],
+      marker:
+        got.reason === "not_covered"
+          ? { code: BACKFILL_NONE, message: `Older quarters: Alpha Vantage has none (${got.message}).` }
+          : { code: BACKFILL_WAIT, message: `Older quarters: will retry (${got.message}).` },
+    };
+  }
+  const check = acceptBackfill(alphaVantagePeriods(got.statements), rows, currency);
+  if (!check.rows.length) {
+    return { rows: [], marker: { code: BACKFILL_NONE, message: `Older quarters from Alpha Vantage not used: ${check.reason}.` } };
+  }
+  return {
+    rows: check.rows.map((p) => ({ symbol, kind: p.kind, end: p.end, trust: "single" as const, source: "alphavantage" as const, data: p.data })),
+    marker: {
+      code: BACKFILL_DONE,
+      message: `${check.rows.length} older quarters from Alpha Vantage (matched ${check.overlap} known quarters).`,
+    },
   };
 }
 
@@ -203,6 +280,7 @@ function statementsToBundle(symbol: string, s: StoreStatements): StockAnalysisBu
 
 function checkDue(company: CompanyRow, now = Date.now()): boolean {
   if (company.version !== STORE_VERSION) return true;
+  if (backfillDue(company, now)) return true;
   return company.nextCheckAt != null && Date.parse(company.nextCheckAt) <= now;
 }
 
@@ -302,14 +380,32 @@ export type QueueRun = {
 };
 
 /** Symbols to work on now: never-built universe companies first (largest first), then due checks. */
-export function pickQueue(companies: Pick<CompanyRow, "symbol" | "version" | "nextCheckAt">[], now = Date.now()): string[] {
+export function pickQueue(
+  companies: (Pick<CompanyRow, "symbol" | "version" | "nextCheckAt"> & Partial<Pick<CompanyRow, "profile" | "full" | "periods" | "issues">>)[],
+  now = Date.now(),
+): string[] {
   const known = new Map(companies.map((c) => [c.symbol, c]));
   const missing = UNIVERSE.filter((u) => !known.has(u.s)).map((u) => u.s);
   const due = companies
     .filter((c) => c.version !== STORE_VERSION || (c.nextCheckAt != null && Date.parse(c.nextCheckAt) <= now))
     .sort((a, b) => Date.parse(a.nextCheckAt ?? "1970-01-01") - Date.parse(b.nextCheckAt ?? "1970-01-01"))
     .map((c) => c.symbol);
-  return [...missing, ...due];
+  // Short histories waiting for older quarters, largest companies first (a few a day fit the free plan).
+  const rank = new Map(UNIVERSE.map((u, i) => [u.s, i]));
+  const dueSet = new Set(due);
+  const backfill = companies
+    .filter(
+      (c) =>
+        !dueSet.has(c.symbol) &&
+        c.profile != null &&
+        c.full != null &&
+        c.periods != null &&
+        c.issues != null &&
+        backfillDue({ profile: c.profile, full: c.full, periods: c.periods, issues: c.issues, nextCheckAt: c.nextCheckAt }, now),
+    )
+    .sort((a, b) => (rank.get(a.symbol) ?? 1e9) - (rank.get(b.symbol) ?? 1e9))
+    .map((c) => c.symbol);
+  return [...missing, ...due, ...backfill];
 }
 
 /**

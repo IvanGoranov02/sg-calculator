@@ -28,7 +28,8 @@ import type { Bs, Cf, Fin, YahooFundamentalsPayload } from "@/lib/yahooFundament
  */
 export type Trust = "verified" | "filed" | "disputed" | "single";
 export type PeriodKind = "A" | "Q";
-export type PeriodSource = "sec" | "yahoo" | "sec+yahoo";
+/** "alphavantage": older quarters filled in where the two free sources stop short. */
+export type PeriodSource = "sec" | "yahoo" | "sec+yahoo" | "alphavantage";
 
 const TRUST_RANK: Record<Trust, number> = { single: 1, disputed: 2, filed: 2, verified: 3 };
 
@@ -303,7 +304,7 @@ function mergeData(primary: PeriodData, secondary: PeriodData, bank: boolean): P
 }
 
 /** Compare the core lines both sources report. null = nothing comparable. */
-function crossCheck(a: PeriodData, b: PeriodData, altRevenueB?: number): { compared: number; mismatches: string[] } {
+export function crossCheck(a: PeriodData, b: PeriodData, altRevenueB?: number): { compared: number; mismatches: string[] } {
   const mismatches: string[] = [];
   let compared = 0;
   const scale = Math.abs(a.inc.revenue) || Math.abs(b.inc.revenue);
@@ -332,7 +333,7 @@ const LOOSE_MATCH_DAYS = 31;
  * The same period in another list: within a few days, or (differently dated by the source)
  * within a month with the same revenue and net income.
  */
-function findSamePeriod<T extends { end: string; data: PeriodData }>(list: T[], end: string, data: PeriodData): T | null {
+export function findSamePeriod<T extends { end: string; data: PeriodData }>(list: T[], end: string, data: PeriodData): T | null {
   const near = nearestBy(list, (p) => p.end, end);
   if (near) return near;
   for (const cand of list) {
