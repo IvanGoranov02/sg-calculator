@@ -145,13 +145,13 @@ test("queue asks every company once for older history, a few per run, short hist
   try {
     const now = Date.parse("2026-12-08T00:00:00Z");
     const later = "2027-03-01T00:00:00Z";
-    const base = { version: 1, nextCheckAt: later, profile: "general" as const, periods: 9 };
+    const base = { version: 1, nextCheckAt: later, profile: "general" as const, periods: 9, depth: 2 };
     const list = pickQueue(
       [
         { ...base, symbol: "AAPL", full: true, issues: [] },
         { ...base, symbol: "TSM", full: false, periods: 5, issues: [{ code: "backfill_done", message: "" }] },
-        { ...base, symbol: "BABA", full: false, issues: [{ code: "history_none2", message: "" }] },
-        { ...base, symbol: "ASML", full: false, issues: [{ code: "history_wait", message: "" }] },
+        { ...base, symbol: "BABA", full: false, issues: [{ code: "history3_none", message: "" }] },
+        { ...base, symbol: "ASML", full: false, issues: [{ code: "history3_wait", message: "" }] },
         { ...base, symbol: "JPM", full: true, profile: "bank" as const, issues: [] },
       ],
       now,

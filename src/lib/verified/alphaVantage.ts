@@ -266,7 +266,18 @@ function mapReports(kind: "A" | "Q", s: AvSet): { currencies: string[]; periods:
   return { currencies, periods };
 }
 
-export type BackfillCheck = { rows: SourcePeriod[]; reason: string | null; overlap: number };
+export type BackfillCheck = {
+  rows: SourcePeriod[];
+  reason: string | null;
+  overlap: number;
+  /** Years whose quarters were left out or partly left out, and why. */
+  notes?: string[];
+};
+
+const big = (v: number) => {
+  const a = Math.abs(v);
+  return a >= 1e12 ? `${(v / 1e12).toFixed(2)}T` : a >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : a >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : String(Math.round(v));
+};
 
 const near = (a: number, b: number, tol: number) => {
   const base = Math.max(Math.abs(a), Math.abs(b));
@@ -341,6 +352,7 @@ export function acceptBackfill(
   const years = [...knownA, ...fresh.filter((p) => p.kind === "A")];
   const allQ = [...knownQ, ...fresh.filter((p) => p.kind === "Q")];
   const dropped = new Set<SourcePeriod>();
+  const notes: string[] = [];
   for (const fy of years) {
     const inYear = (end: string) => {
       const d = dayGap(fy.end, end);
@@ -354,9 +366,31 @@ export function acceptBackfill(
     const ni = quarters.reduce((a, q) => a + q.data.inc.netIncome, 0);
     const okRev = fy.data.inc.revenue === 0 || near(rev, fy.data.inc.revenue, SUM_TOLERANCE);
     const okNi = fy.data.inc.netIncome === 0 || near(ni, fy.data.inc.netIncome, SUM_TOLERANCE * 2);
-    if (!okRev || !okNi) for (const p of mine) dropped.add(p);
+    if (okRev && okNi) continue;
+    const year = fy.end.slice(0, 4);
+    // One wrong quarter (reported cumulative, or in other units) is recognisable: the year minus
+    // the other three gives a plausible quarter in its place. Then only that one goes; the store
+    // computes it from the year (see deriveMissingQuarters). Otherwise the year's new quarters go.
+    const culprits = mine.filter((p) => {
+      const rest = quarters.filter((q) => q !== p);
+      const dRev = fy.data.inc.revenue - rest.reduce((a, q) => a + q.data.inc.revenue, 0);
+      const dNi = fy.data.inc.netIncome - rest.reduce((a, q) => a + q.data.inc.netIncome, 0);
+      const mean = rest.reduce((a, q) => a + q.data.inc.revenue, 0) / rest.length;
+      const niScale = Math.max(Math.abs(fy.data.inc.netIncome), ...rest.map((q) => Math.abs(q.data.inc.netIncome)));
+      const plausible = dRev > mean * 0.25 && dRev < mean * 4 && Math.abs(dNi) <= niScale * 1.5;
+      return plausible && !near(p.data.inc.revenue, dRev, SUM_TOLERANCE);
+    });
+    if (culprits.length === 1 && fy.data.inc.revenue !== 0 && fy.data.inc.netIncome !== 0) {
+      dropped.add(culprits[0]!);
+      notes.push(`${year}: quarter ${culprits[0]!.end} recomputed from the year (source had ${big(culprits[0]!.data.inc.revenue)} revenue)`);
+    } else {
+      for (const p of mine) dropped.add(p);
+      notes.push(`${year}: quarters left out, they add up to ${big(rev)} revenue / ${big(ni)} net income, the year to ${big(fy.data.inc.revenue)} / ${big(fy.data.inc.netIncome)}`);
+    }
   }
   const rows = fresh.filter((p) => !dropped.has(p));
-  if (rows.length === 0) return none(dropped.size ? "quarters do not add up to the fiscal years" : "nothing new", overlap);
-  return { rows, reason: null, overlap };
+  if (rows.length === 0) {
+    return { ...none(dropped.size ? `quarters do not add up to the fiscal years (${notes.join("; ")})` : "nothing new", overlap), notes };
+  }
+  return { rows, reason: null, overlap, notes };
 }

@@ -1,6 +1,6 @@
 import { fetchCompanyFacts, lookupCik } from "@/lib/edgar/client";
 import { bankSeriesFromCompanyFacts, emptyInvestorMetrics } from "@/lib/edgar/normalize";
-import { trimBundleToFundamentalsWindow } from "@/lib/fundamentalsHistoryLimits";
+import { FUNDAMENTALS_HISTORY_YEARS, STORE_HISTORY_YEARS, trimBundleToFundamentalsWindow } from "@/lib/fundamentalsHistoryLimits";
 import { sanitizeBundleDilutedShares } from "@/lib/shareCountSanity";
 import type { CompanySegments, StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import {
@@ -17,6 +17,7 @@ import {
 import {
   applyBankTemplate,
   applyStoreChanges,
+  deriveMissingQuarters,
   dropBankLines,
   looksLikeBank,
   mergePeriods,
@@ -52,6 +53,20 @@ import {
  */
 export const STORE_VERSION = 1;
 
+/**
+ * Bump when a build would now collect more history than before (deeper filings, a new
+ * source). Companies built with an older depth are rebuilt by the queue, largest first, a
+ * few dozen per run, without replacing anything stored. 2 = whole filing history + computed
+ * missing quarters.
+ */
+export const HISTORY_DEPTH = 2;
+/** Page views read this many recent years; the whole history is served on demand. */
+const PAGE_YEARS = FUNDAMENTALS_HISTORY_YEARS + 2;
+
+function pageSince(now = Date.now()): string {
+  return new Date(now - PAGE_YEARS * 366 * DAY_MS).toISOString().slice(0, 10);
+}
+
 const DAY_MS = 86_400_000;
 /** Company-level "verified": deep filing history, no disagreement, real overlap with source two. */
 const VERIFIED_MIN_ANNUAL = 4;
@@ -65,6 +80,8 @@ export type StoreMeta = {
   periods: number;
   verifiedPeriods: number;
   builtAt: string | null;
+  /** End of the oldest stored period (the "all years" view reaches back to it). */
+  historyFrom?: string | null;
   /** What became of the older history from the third source, when it was asked. */
   history?: string | null;
 };
@@ -218,6 +235,15 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
       rows = applyStoreChanges(rows, add);
     }
   }
+  // A quarter no source has, between filed ones: the fiscal year minus its other three.
+  const computed = deriveMissingQuarters(rows).map(
+    (p): PeriodRow => ({ symbol, kind: p.kind, end: p.end, trust: "single", source: "derived", data: p.data }),
+  );
+  if (computed.length) {
+    const add = planStoreChanges(rows, computed);
+    if (add.upserts.length || add.deletes.length) await writePeriods(symbol, add);
+    rows = applyStoreChanges(rows, add);
+  }
   const cov = storeCoverage(rows);
   const status = companyStatus(rows, fresh);
   const latest = rows.filter((r) => r.kind === "Q").pop();
@@ -241,6 +267,8 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
     verifiedPeriods: cov.verified,
     full: cov.full,
     version: STORE_VERSION,
+    depth: HISTORY_DEPTH,
+    historyFrom: rows.reduce<string | null>((min, r) => (min == null || r.end < min ? r.end : min), null),
     // Out of today's requests: try the older quarters again tomorrow.
     nextCheckAt: new Date(
       backfill?.code === BACKFILL_WAIT
@@ -264,11 +292,11 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
 /* Older history from a third source                                    */
 /* ------------------------------------------------------------------ */
 
-// "history_*" replaced "backfill_*" (quarters of short histories only): those are asked again.
-const BACKFILL_DONE = "history_done";
-// "history_none" was given under stricter rules (every newest line had to match): asked again.
-const BACKFILL_NONE = "history_none2";
-const BACKFILL_WAIT = "history_wait";
+// Codes carry the rules' version: a company handled under older rules is asked again once
+// (backfill_* = short histories only; history_* = no repair of a wrong quarter).
+const BACKFILL_DONE = "history3_done";
+const BACKFILL_NONE = "history3_none";
+const BACKFILL_WAIT = "history3_wait";
 const HISTORY_CODES = new Set([BACKFILL_DONE, BACKFILL_NONE, BACKFILL_WAIT]);
 /** Companies asked for older history per queue run: the free plan serves about 8 a day. */
 export const HISTORY_PER_RUN = 8;
@@ -318,19 +346,20 @@ async function backfillQuarters(
     rows: check.rows.map((p) => ({ symbol, kind: p.kind, end: p.end, trust: "single" as const, source: "alphavantage" as const, data: p.data })),
     marker: {
       code: BACKFILL_DONE,
-      message: historyMessage(check.rows, check.overlap),
+      message: historyMessage(check.rows, check.overlap, check.notes ?? []),
     },
   };
 }
 
-function historyMessage(rows: { kind: string; end: string }[], matched: number): string {
+function historyMessage(rows: { kind: string; end: string }[], matched: number, notes: string[]): string {
   const years = rows.filter((r) => r.kind === "A").length;
   const quarters = rows.length - years;
   const from = rows.reduce((min, r) => (r.end < min ? r.end : min), rows[0]?.end ?? "");
-  return `Older history from Alpha Vantage: ${years} years and ${quarters} quarters back to ${from.slice(0, 4)} (agreed on ${matched} stored periods).`;
+  const extra = notes.length ? ` ${notes.join("; ")}.` : "";
+  return `Older history from Alpha Vantage: ${years} years and ${quarters} quarters back to ${from.slice(0, 4)} (agreed on ${matched} stored periods).${extra}`.slice(0, 600);
 }
 
-function statementsToBundle(symbol: string, s: StoreStatements): StockAnalysisBundle {
+function statementsToBundle(symbol: string, s: StoreStatements, years = FUNDAMENTALS_HISTORY_YEARS): StockAnalysisBundle {
   const bundle: StockAnalysisBundle = {
     quote: { symbol, name: s.name, price: 0, change: 0, changesPercentage: 0 },
     income: s.income,
@@ -345,8 +374,21 @@ function statementsToBundle(symbol: string, s: StoreStatements): StockAnalysisBu
     bank: s.bank,
   };
   sanitizeBundleDilutedShares(bundle);
-  trimBundleToFundamentalsWindow(bundle);
+  trimBundleToFundamentalsWindow(bundle, years);
   return bundle;
+}
+
+/**
+ * Every stored period of a company as a bundle (statements only, reporting currency), for the
+ * "all years" view. Null when the store has nothing for it.
+ */
+export async function loadFullHistory(symbolRaw: string): Promise<{ bundle: StockAnalysisBundle; currency: string } | null> {
+  const symbol = symbolRaw.trim().toUpperCase();
+  const [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol)]);
+  if (!company || rows.length === 0) return null;
+  const currency = company.currency ?? "USD";
+  const statements = rowsToStatements(symbol, company.name ?? symbol, currency, rows);
+  return { bundle: statementsToBundle(symbol, statements, STORE_HISTORY_YEARS), currency };
 }
 
 /**
@@ -374,6 +416,8 @@ export function overdueDue(
 
 function checkDue(company: CompanyRow, now = Date.now()): boolean {
   if (company.version !== STORE_VERSION) return true;
+  // Built before the whole history was collected: once, in the background.
+  if (company.depth < HISTORY_DEPTH && company.periods > 0) return true;
   if (overdueDue(company, now)) return true;
   // Page views ask for short histories only; the rest is filled in by the queue, a few a day.
   if (!company.full && backfillDue(company, now)) return true;
@@ -417,17 +461,18 @@ export async function loadFromStore(
     else void safe();
   };
 
-  let [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol), loadAlphaVantageKey()]);
+  const since = pageSince();
+  let [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol, since), loadAlphaVantageKey()]);
   if (!company) {
     // Not in the universe: the caller stores it after the regular pipeline has shown that
     // the symbol is real (see ensureStored), so typos never reach the database.
     if (!isInUniverse(symbol)) return null;
     await buildCompany(symbol);
-    [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol)]);
+    [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol, since)]);
   } else if (checkDue(company)) {
     if (opts?.checkNow) {
       await buildCompany(symbol).catch(() => null);
-      [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol)]);
+      [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol, since)]);
     } else {
       background(() => buildCompany(symbol));
     }
@@ -444,8 +489,10 @@ export async function loadFromStore(
     status: company.status,
     mode: cov.full ? "store" : "overlay",
     latestQuarter: cov.latestQuarter,
-    periods: cov.total,
-    verifiedPeriods: cov.verified,
+    // The whole stored history, not only the recent years read for this view.
+    periods: Math.max(company.periods, cov.total),
+    verifiedPeriods: Math.max(company.verifiedPeriods, cov.verified),
+    historyFrom: company.historyFrom,
     builtAt: company.builtAt,
     history: company.issues.find((i) => HISTORY_CODES.has(i.code))?.message ?? null,
   };
@@ -479,7 +526,7 @@ export type QueueRun = {
 /** Symbols to work on now: never-built universe companies first (largest first), then due checks. */
 export function pickQueue(
   companies: (Pick<CompanyRow, "symbol" | "version" | "nextCheckAt"> &
-    Partial<Pick<CompanyRow, "profile" | "full" | "periods" | "issues" | "latestQuarter" | "checkedAt">>)[],
+    Partial<Pick<CompanyRow, "profile" | "full" | "periods" | "issues" | "latestQuarter" | "checkedAt" | "depth">>)[],
   now = Date.now(),
 ): string[] {
   const known = new Map(companies.map((c) => [c.symbol, c]));
@@ -510,7 +557,13 @@ export function pickQueue(
     .sort((a, b) => (a.periods ?? 0) - (b.periods ?? 0) || (rank.get(a.symbol) ?? 1e9) - (rank.get(b.symbol) ?? 1e9))
     .slice(0, HISTORY_PER_RUN)
     .map((c) => c.symbol);
-  return [...missing, ...due, ...backfill];
+  // Then the rest of the history: companies built before it was collected, largest first.
+  const taken = new Set([...due, ...backfill]);
+  const deepen = companies
+    .filter((c) => !taken.has(c.symbol) && (c.depth ?? 0) < HISTORY_DEPTH && (c.periods ?? 1) > 0)
+    .sort((a, b) => (rank.get(a.symbol) ?? 1e9) - (rank.get(b.symbol) ?? 1e9))
+    .map((c) => c.symbol);
+  return [...missing, ...due, ...backfill, ...deepen];
 }
 
 /**

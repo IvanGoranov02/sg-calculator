@@ -33,6 +33,10 @@ export type CompanyRow = {
   nextCheckAt: string | null;
   segments: CompanySegments | null;
   segmentsCheckedAt: string | null;
+  /** End of the oldest stored period: how far back the history reaches. */
+  historyFrom: string | null;
+  /** Version of the history collection this company was built with (see HISTORY_DEPTH). */
+  depth: number;
 };
 
 type CompanyDb = {
@@ -114,7 +118,7 @@ function ensureTables(): Promise<void> {
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
 
 function mapCompany(r: CompanyDb): CompanyRow {
-  const report = (r.report ?? {}) as { issues?: MergeIssue[] };
+  const report = (r.report ?? {}) as { issues?: MergeIssue[]; historyFrom?: unknown; depth?: unknown };
   return {
     symbol: r.symbol,
     name: r.name,
@@ -132,6 +136,8 @@ function mapCompany(r: CompanyDb): CompanyRow {
     nextCheckAt: iso(r.nextCheckAt),
     segments: (r.segments as CompanySegments | null | undefined) ?? null,
     segmentsCheckedAt: iso(r.segmentsCheckedAt),
+    historyFrom: typeof report.historyFrom === "string" ? report.historyFrom : null,
+    depth: typeof report.depth === "number" ? report.depth : 0,
   };
 }
 
@@ -166,13 +172,25 @@ function mapPeriod(r: PeriodDb): PeriodRow {
   };
 }
 
-export async function readPeriods(symbol: string): Promise<PeriodRow[]> {
+/**
+ * Stored periods of one company, oldest first. `since` (yyyy-mm-dd) reads only the recent
+ * ones: a page view needs a few years, not the whole history (served on demand instead).
+ * The primary key (symbol, kind, periodEnd) serves both reads.
+ */
+export async function readPeriods(symbol: string, since?: string): Promise<PeriodRow[]> {
   await ensureTables();
-  const rows = await prisma.$queryRawUnsafe<PeriodDb[]>(
-    `SELECT "symbol","kind","periodEnd","trust","source","data" FROM "FundamentalPeriod"
-     WHERE "symbol" = $1 ORDER BY "kind","periodEnd"`,
-    symbol,
-  );
+  const rows = since
+    ? await prisma.$queryRawUnsafe<PeriodDb[]>(
+        `SELECT "symbol","kind","periodEnd","trust","source","data" FROM "FundamentalPeriod"
+         WHERE "symbol" = $1 AND "periodEnd" >= $2 ORDER BY "kind","periodEnd"`,
+        symbol,
+        since,
+      )
+    : await prisma.$queryRawUnsafe<PeriodDb[]>(
+        `SELECT "symbol","kind","periodEnd","trust","source","data" FROM "FundamentalPeriod"
+         WHERE "symbol" = $1 ORDER BY "kind","periodEnd"`,
+        symbol,
+      );
   return rows.map(mapPeriod);
 }
 
@@ -243,6 +261,8 @@ export type CompanyState = {
   full: boolean;
   version: number;
   nextCheckAt: Date;
+  historyFrom?: string | null;
+  depth?: number;
   /** False when the sources did not answer: keep the previous build time. */
   built: boolean;
 };
@@ -266,7 +286,7 @@ export async function saveCompanyState(s: CompanyState): Promise<void> {
     s.currency,
     s.profile,
     s.status,
-    JSON.stringify({ issues: s.issues.slice(0, 25) }),
+    JSON.stringify({ issues: s.issues.slice(0, 25), historyFrom: s.historyFrom ?? null, depth: s.depth ?? 0 }),
     s.latestQuarter,
     s.periods,
     s.verifiedPeriods,

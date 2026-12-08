@@ -25,6 +25,30 @@
     {
       "path": "/api/cron/verified?slot=6",
       "schedule": "10 23 * * *"
+    },
+    {
+      "path": "/api/cron/verified?slot=7",
+      "schedule": "10 1 * * *"
+    },
+    {
+      "path": "/api/cron/verified?slot=8",
+      "schedule": "10 5 * * *"
+    },
+    {
+      "path": "/api/cron/verified?slot=9",
+      "schedule": "10 9 * * *"
+    },
+    {
+      "path": "/api/cron/verified?slot=10",
+      "schedule": "10 13 * * *"
+    },
+    {
+      "path": "/api/cron/verified?slot=11",
+      "schedule": "10 17 * * *"
+    },
+    {
+      "path": "/api/cron/verified?slot=12",
+      "schedule": "10 21 * * *"
     }
   ]
 }

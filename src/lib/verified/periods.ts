@@ -31,8 +31,9 @@ export type PeriodKind = "A" | "Q";
 /**
  * "alphavantage": older quarters filled in where the two free sources stop short.
  * "release": the newest quarter from the earnings announcement, before its report is filed.
+ * "derived": a quarter no source has, computed as its filed fiscal year minus the other three.
  */
-export type PeriodSource = "sec" | "yahoo" | "sec+yahoo" | "alphavantage" | "release";
+export type PeriodSource = "sec" | "yahoo" | "sec+yahoo" | "alphavantage" | "release" | "derived";
 
 const TRUST_RANK: Record<Trust, number> = { single: 1, disputed: 2, filed: 2, verified: 3 };
 
@@ -48,7 +49,12 @@ export type PeriodData = {
   bank?: BankLines;
   /** Announced, report not filed yet: only revenue and net income; replaced by the report. */
   prelim?: boolean;
+  /** Fiscal year minus its other three quarters; replaced by any source that has the quarter. */
+  derived?: boolean;
 };
+
+/** Stand-in rows (announced or computed) that give way to a source with the real quarter. */
+const isStandIn = (d: PeriodData) => d.prelim === true || d.derived === true;
 
 export type PeriodRow = {
   symbol: string;
@@ -457,18 +463,18 @@ export function planStoreChanges(existing: PeriodRow[], fresh: PeriodRow[], forc
       upserts.push(f);
       continue;
     }
-    // An announced-only quarter gives way to any source that has the full statements.
-    const upgradesPrelim = old.data.prelim === true && f.data.prelim !== true;
+    // An announced-only or computed quarter gives way to any source that has the statements.
+    const upgradesPrelim = isStandIn(old.data) && !isStandIn(f.data);
     if (!force && !upgradesPrelim && TRUST_RANK[f.trust] <= TRUST_RANK[old.trust]) continue;
     if (old.end !== f.end) deletes.push({ kind: old.kind, end: old.end });
     upserts.push(f);
   }
-  // A preliminary quarter dated a little differently from the filed one is still that quarter.
+  // A stand-in quarter dated a little differently from the real one is still that quarter.
   const deleted = new Set(deletes.map((d) => `${d.kind}|${d.end}`));
   for (const old of existing) {
-    if (old.kind !== "Q" || old.data.prelim !== true || deleted.has(`Q|${old.end}`)) continue;
+    if (old.kind !== "Q" || !isStandIn(old.data) || deleted.has(`Q|${old.end}`)) continue;
     if (upserts.some((u) => u.end === old.end)) continue;
-    const filed = fresh.some((f) => f.kind === "Q" && f.data.prelim !== true && Math.abs(dayGap(f.end, old.end)) <= PRELIM_MATCH_DAYS);
+    const filed = fresh.some((f) => f.kind === "Q" && !isStandIn(f.data) && Math.abs(dayGap(f.end, old.end)) <= PRELIM_MATCH_DAYS);
     if (filed) deletes.push({ kind: "Q", end: old.end });
   }
   return { upserts, deletes };
@@ -716,4 +722,122 @@ export function nextCheckTime(
     return now < firstLook ? firstLook : now + 7 * DAY_MS;
   }
   return now + 30 * DAY_MS;
+}
+
+/* ------------------------------------------------------------------ */
+/* Missing quarters from the fiscal year                                */
+/* ------------------------------------------------------------------ */
+
+const INC_FLOWS = ["revenue", "grossProfit", "operatingExpenses", "netIncome", "operatingIncome", "ebitda"] as const;
+const CF_FLOWS = [
+  "freeCashFlow",
+  "operatingCashFlow",
+  "capitalExpenditure",
+  "investingCashFlow",
+  "financingCashFlow",
+  "dividendsPaid",
+  "stockRepurchase",
+] as const;
+/** A quarter this close to where one is expected fills that slot. */
+const SLOT_DAYS = 25;
+
+/** Year minus three quarters for one line; null when any of the four is missing. */
+function yearMinus(year: number | null | undefined, quarters: (number | null | undefined)[]): number | null {
+  const y = fin(year);
+  if (y == null) return null;
+  let sum = 0;
+  for (const q of quarters) {
+    const v = fin(q);
+    if (v == null) return null;
+    sum += v;
+  }
+  return y - sum;
+}
+
+/**
+ * Quarters no source has, where the filed fiscal year and its other three quarters are known:
+ * the missing one is the year minus the three (how filers report the fourth quarter anyway).
+ * Flows only (income and cash flow lines); per-share figures are not additive and stay empty;
+ * a missing fourth quarter takes the year-end balance sheet. Marked "derived", so the real
+ * quarter replaces it whenever a source has it. Implausible results (a revenue far off the
+ * other quarters) are not stored.
+ */
+export function deriveMissingQuarters(rows: PeriodRow[]): SourcePeriod[] {
+  const quarters = rows.filter((r) => r.kind === "Q" && r.data.prelim !== true);
+  const years = rows.filter((r) => r.kind === "A").sort((a, b) => a.end.localeCompare(b.end));
+  const out: SourcePeriod[] = [];
+  for (let i = 0; i < years.length; i++) {
+    const fy = years[i]!;
+    const inYear = quarters.filter((q) => {
+      const d = dayGap(q.end, fy.end);
+      return d >= -10 && d < 355;
+    });
+    if (inYear.length !== 3) continue;
+    // Slots counted back from the year end: 0 = fourth quarter … 3 = first quarter.
+    const slotOf = (end: string) => Math.round(dayGap(end, fy.end) / 91.3);
+    const taken = new Set(inYear.map((q) => slotOf(q.end)));
+    const missing = [0, 1, 2, 3].filter((k) => !taken.has(k));
+    if (missing.length !== 1 || taken.size !== 3) continue;
+    const k = missing[0]!;
+    let end: string;
+    if (k === 0) end = fy.end;
+    else {
+      const before = k === 3 ? (years[i - 1]?.end ?? addDaysIso(fy.end, -364)) : inYear.find((q) => slotOf(q.end) === k + 1)?.end;
+      if (!before) continue;
+      end = nextQuarterEnd(before);
+    }
+    if (Math.abs(dayGap(end, addDaysIso(fy.end, -k * 91))) > SLOT_DAYS) continue;
+    // Never on top of a stored quarter (a stand-in included).
+    if (rows.some((r) => r.kind === "Q" && Math.abs(dayGap(r.end, end)) <= SLOT_DAYS)) continue;
+
+    const inc: Record<string, number | undefined> = {};
+    for (const key of INC_FLOWS) {
+      const v = yearMinus(fy.data.inc[key], inYear.map((q) => q.data.inc[key]));
+      // Zero stands for "not reported" in these lines (Yahoo leaves revenue at 0 for some
+      // foreign quarters): the year minus nothing would be a whole year, not a quarter.
+      const zeroMeansMissing = key === "revenue" || key === "grossProfit" || key === "operatingExpenses";
+      const anyZero = zeroMeansMissing && (fy.data.inc[key] === 0 || inYear.some((q) => q.data.inc[key] === 0));
+      inc[key] = v == null || anyZero ? undefined : v;
+    }
+    const revenue = inc.revenue;
+    const netIncome = inc.netIncome;
+    if (revenue == null || netIncome == null) continue;
+    const others = inYear.map((q) => q.data.inc.revenue);
+    const mean = others.reduce((a, b) => a + b, 0) / others.length;
+    if (mean > 0 && !(revenue > mean * 0.25 && revenue < mean * 4)) continue;
+
+    let cf: CfLines | undefined;
+    if (fy.data.cf && inYear.every((q) => q.data.cf)) {
+      const c: Record<string, number | null> = {};
+      for (const key of CF_FLOWS) c[key] = yearMinus(fy.data.cf[key], inYear.map((q) => q.data.cf![key]));
+      if (c.operatingCashFlow != null) {
+        cf = {
+          ...(c as unknown as CfLines),
+          freeCashFlow: c.freeCashFlow ?? (c.capitalExpenditure != null ? c.operatingCashFlow + c.capitalExpenditure : 0),
+        };
+      }
+    }
+    out.push({
+      kind: "Q",
+      end,
+      data: {
+        inc: {
+          revenue,
+          netIncome,
+          grossProfit: inc.grossProfit ?? 0,
+          operatingExpenses: inc.operatingExpenses ?? 0,
+          ...(inc.operatingIncome != null ? { operatingIncome: inc.operatingIncome } : {}),
+          ...(inc.ebitda != null ? { ebitda: inc.ebitda } : {}),
+        },
+        ...(cf ? { cf } : {}),
+        ...(k === 0 && fy.data.bs ? { bs: fy.data.bs } : {}),
+        derived: true,
+      },
+    });
+  }
+  return out;
+}
+
+function addDaysIso(iso: string, days: number): string {
+  return new Date(Date.parse(`${iso.slice(0, 10)}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
