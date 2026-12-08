@@ -13,6 +13,7 @@ import {
   Pin,
   PinOff,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -44,6 +45,7 @@ const nav = [
   { href: "/watchlist", labelKey: "nav.watchlist" as const, icon: ListPlus },
   { href: "/portfolio", labelKey: "nav.portfolio" as const, icon: Briefcase },
   { href: "/events", labelKey: "nav.events" as const, icon: CalendarClock },
+  { href: "/superinvestors", labelKey: "nav.superinvestors" as const, icon: Users },
 ];
 
 /** Rail and open widths; icons sit at the same x in both, so only the labels appear. */

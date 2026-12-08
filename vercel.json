@@ -49,6 +49,38 @@
     {
       "path": "/api/cron/verified?slot=12",
       "schedule": "10 21 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=0",
+      "schedule": "40 0 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=3",
+      "schedule": "40 3 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=6",
+      "schedule": "40 6 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=9",
+      "schedule": "40 9 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=12",
+      "schedule": "40 12 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=15",
+      "schedule": "40 15 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=18",
+      "schedule": "40 18 * * *"
+    },
+    {
+      "path": "/api/cron/superinvestors?slot=21",
+      "schedule": "40 21 * * *"
     }
   ]
 }

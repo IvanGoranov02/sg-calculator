@@ -219,3 +219,19 @@ describe("computePriceHorizonCagr", () => {
     assert.equal(pills.tenYear, null);
   });
 });
+
+it("horizon pills: only horizons the history reaches, matched by date across a missing quarter", async () => {
+  const { computeHorizonPills } = await import("./growthPills");
+  // 12 years of annual values growing 10% a year: 1Y, 3Y, 5Y and 10Y, no 20Y.
+  const annual = Array.from({ length: 12 }, (_, i) => ({ ms: Date.UTC(2014 + i, 11, 31), v: 100 * 1.1 ** i }));
+  const pills = computeHorizonPills(annual, 1);
+  assert.deepEqual(pills.map((p) => p.years), [1, 3, 5, 10]);
+  for (const p of pills) assert.ok(p.pct != null && Math.abs(p.pct - 10) < 1e-6);
+  // Quarterly with one quarter missing: the 1Y comparison still finds the same quarter a year back.
+  const q = [0, 1, 3, 4, 5, 6, 7, 8].map((i) => ({ ms: Date.UTC(2024, 2 + 3 * i, 28), v: i === 8 ? 200 : i === 3 ? 50 : 100 }));
+  const one = computeHorizonPills(q, 4).find((p) => p.years === 1);
+  assert.equal(one?.pct, 100);
+  // A loss at the start leaves the horizon without a figure, not out.
+  const loss = computeHorizonPills([{ ms: Date.UTC(2020, 11, 31), v: -5 }, { ms: Date.UTC(2021, 11, 31), v: 1 }, { ms: Date.UTC(2022, 11, 31), v: 2 }, { ms: Date.UTC(2023, 11, 31), v: 3 }], 1);
+  assert.deepEqual(loss.find((p) => p.years === 3), { years: 3, pct: null });
+});

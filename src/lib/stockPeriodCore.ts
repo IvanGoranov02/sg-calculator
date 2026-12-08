@@ -5,7 +5,22 @@ import { sortQuarterlyByDateAsc } from "@/lib/stockAnalysisTypes";
  * The page carries the last 5 calendar years; "all" asks for the whole stored history (up to
  * 30 years) and shows every year of it.
  */
-export type ChartTimeRange = "all" | "5y" | "3y" | "1y" | "custom";
+export type ChartTimeRange = "all" | "20y" | "15y" | "10y" | "5y" | "3y" | "1y" | "custom";
+
+/** Years each preset covers. */
+export const PRESET_YEARS: Record<Exclude<ChartTimeRange, "custom" | "all">, number> = {
+  "1y": 1,
+  "3y": 3,
+  "5y": 5,
+  "10y": 10,
+  "15y": 15,
+  "20y": 20,
+};
+
+/** Ranges reaching past the five years the page itself carries need the stored history. */
+export function rangeNeedsFullHistory(r: ChartTimeRange): boolean {
+  return r === "all" || r === "custom" || PRESET_YEARS[r] > 5;
+}
 
 /** "all" is the custom range over every year with data. */
 function asCustom(
@@ -84,7 +99,7 @@ export function annualDisplayFiscalYears(
     return fiscalYearStringRangeInclusive(lo, hi);
   }
 
-  const n = { "1y": 1, "3y": 3, "5y": 5 }[timeRange];
+  const n = PRESET_YEARS[timeRange];
   const end = maxAnnualFiscalYearFromBundle(bundle) ?? new Date().getUTCFullYear();
   const start = end - n + 1;
   return fiscalYearStringRangeInclusive(start, end);
@@ -113,11 +128,10 @@ export function quarterlyFilterYearBounds(bundle: {
   return quarterlyDataYearBounds(dates);
 }
 
-const PRESET_QUARTER_COUNT: Record<Exclude<ChartTimeRange, "custom" | "all">, number> = {
-  "1y": 4,
-  "3y": 12,
-  "5y": 20,
-};
+const PRESET_QUARTER_COUNT = Object.fromEntries(Object.entries(PRESET_YEARS).map(([k, y]) => [k, y * 4])) as Record<
+  Exclude<ChartTimeRange, "custom" | "all">,
+  number
+>;
 
 export function filterQuarterlyChartRowsByPeriod<T extends { periodEnd?: string }>(
   rows: T[],
@@ -170,7 +184,7 @@ export function quarterlyPeriodEndInRange(
     return y >= a && y <= b;
   }
 
-  const roll = { "1y": 1, "3y": 3, "5y": 5 }[timeRange];
+  const roll = PRESET_YEARS[timeRange];
   const cutoff = new Date();
   cutoff.setUTCFullYear(cutoff.getUTCFullYear() - roll);
   const cutoffStr = cutoff.toISOString().slice(0, 10);
@@ -200,7 +214,7 @@ export function filterAnnualRowsByPeriod<T extends { fiscalYear: string; date: s
     });
   }
 
-  const n = { "1y": 1, "3y": 3, "5y": 5 }[timeRange];
+  const n = PRESET_YEARS[timeRange];
   return sorted.slice(-Math.min(n, sorted.length));
 }
 

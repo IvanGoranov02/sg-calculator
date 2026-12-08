@@ -22,7 +22,8 @@ const AI_TABLE_MAX_CHARS = 7_000;
 function parseTimeRange(v: unknown): ChartTimeRange {
   const s = String(v ?? "5y");
   // The analysis reads the page's five years; the longer history is not sent to the model.
-  if (s === "10y" || s === "all") return "5y";
+  // The analysis works on the page's own five years.
+  if (s === "10y" || s === "15y" || s === "20y" || s === "all") return "5y";
   if (s === "5y" || s === "3y" || s === "1y" || s === "custom") return s;
   return "5y";
 }

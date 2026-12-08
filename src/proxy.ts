@@ -1,0 +1,32 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+import { checkRequest } from "@/lib/botGuard";
+
+/** Refuses scrapers and floods before the app runs (see botGuard). */
+export function proxy(request: NextRequest) {
+  const h = request.headers;
+  const verdict = checkRequest({
+    path: request.nextUrl.pathname,
+    host: h.get("host") ?? request.nextUrl.host,
+    userAgent: h.get("user-agent") ?? "",
+    secFetchSite: h.get("sec-fetch-site"),
+    referer: h.get("referer"),
+    origin: h.get("origin"),
+    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip"),
+    prefetch: h.get("next-router-prefetch") === "1" || h.get("purpose") === "prefetch",
+  });
+  if (verdict.ok) return NextResponse.next();
+  return new NextResponse(verdict.status === 429 ? "Too many requests" : "Forbidden", {
+    status: verdict.status,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...(verdict.retryAfter ? { "Retry-After": String(verdict.retryAfter) } : {}),
+    },
+  });
+}
+
+export const config = {
+  // Everything except build assets and static files (those are served from the CDN anyway).
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt|xml|css|js|map|woff2?)$).*)"],
+};

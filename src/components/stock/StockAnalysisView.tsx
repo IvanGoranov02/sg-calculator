@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { translateStockError } from "@/lib/i18n/messages";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
-import { StockAnalysisPeriodProvider, useStockAnalysisPeriod } from "@/lib/stockAnalysisPeriod";
+import { StockAnalysisPeriodProvider } from "@/lib/stockAnalysisPeriod";
 import { useFullHistory } from "@/lib/useFullHistory";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import { VerifiedDataBadge } from "@/components/stock/VerifiedDataBadge";
@@ -159,12 +159,13 @@ export function StockAnalysisView({
 }
 
 /**
- * Charts and tables that follow the period choice. "All years" and a custom range add every
- * stored year (asked once, on demand); valuation and segments always read the page's data.
+ * Charts and tables that follow the period choice, with every stored year added (asked once per
+ * company); valuation and segments always read the page's data.
  */
 function HistorySections({ bundle, symbol }: { bundle: StockAnalysisBundle; symbol: string }) {
-  const { timeRange } = useStockAnalysisPeriod();
-  const { bundle: withHistory } = useFullHistory(bundle, symbol, timeRange === "all" || timeRange === "custom");
+  // Always with every stored year: the default view is all years, and the 10Y / 20Y growth
+  // figures need them whatever range is chosen.
+  const { bundle: withHistory } = useFullHistory(bundle, symbol, true);
   return (
     <>
       <FundamentalsChartsSection data={withHistory} symbol={symbol} />

@@ -46,7 +46,8 @@ export function StockAnalysisPeriodProvider({
   /** Annual for companies with only a few quarters on record (foreign filers), so the first view is not mostly empty. */
   initialFreq?: FundamentalsFreq;
 }) {
-  const [timeRange, setTimeRange] = useState<ChartTimeRange>("5y");
+  // Every stored year by default: the longest view a company has.
+  const [timeRange, setTimeRange] = useState<ChartTimeRange>("all");
   const [freq, setFreq] = useState<FundamentalsFreq>(initialFreq);
   const [customFromYear, setCustomFromYear] = useState<number | null>(null);
   const [customToYear, setCustomToYear] = useState<number | null>(null);

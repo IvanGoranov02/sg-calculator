@@ -7,6 +7,7 @@ import {
 import {
   filterAnnualRowsByPeriod,
   filterQuarterlyChartRowsByPeriod,
+  PRESET_YEARS,
   quarterlyFilterYearBounds,
   type ChartTimeRange,
   type FundamentalsFreq,
@@ -143,5 +144,5 @@ export function describePeriodForAi(
     const b = customToYear ?? "?";
     return `custom calendar years ${a}–${b} on period-end, ${gran}`;
   }
-  return `preset "${timeRange}" (last ${timeRange === "1y" ? "1" : timeRange === "3y" ? "3" : timeRange === "5y" ? "5" : "10"} fiscal years for annual / matching quarter count for quarterly), ${gran}`;
+  return `preset "${timeRange}" (last ${PRESET_YEARS[timeRange]} fiscal years for annual / matching quarter count for quarterly), ${gran}`;
 }

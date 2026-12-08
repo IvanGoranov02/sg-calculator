@@ -6,7 +6,7 @@ import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YA
 import { Card, CardContent } from "@/components/ui/card";
 import { track } from "@/lib/analytics/track";
 import { formatCurrency, formatCurrencyEur, formatVolume } from "@/lib/format";
-import { computeGrowthPills, computePriceHorizonCagr } from "@/lib/growthPills";
+import { computePriceHorizons, GROWTH_HORIZONS } from "@/lib/growthPills";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { usePreferences } from "@/lib/preferences/PreferencesProvider";
 import { barsForRange, downsample, niceTicks, tickIndexes, tickLabel, tickUnitFor } from "@/lib/priceChart";
@@ -14,7 +14,6 @@ import type { PerformanceRange, StockAnalysisBundle } from "@/lib/stockAnalysisT
 import { cn } from "@/lib/utils";
 
 const RANGES: PerformanceRange[] = ["1d", "1w", "1m", "3m", "6m", "ytd", "1y", "5y", "max"];
-const TRADING_DAYS_PER_YEAR = 252;
 const UP = "var(--series-green)";
 const DOWN = "var(--series-red)";
 
@@ -148,16 +147,10 @@ export function StockMetricChart({ data }: { data: PriceChartData }) {
   }, [data.historical, data.intraday, data.quote.price, data.quote.change, range]);
 
   const returns = useMemo(() => {
-    const closes = [...data.historical].sort((a, b) => a.date.localeCompare(b.date)).map((r) => r.close);
-    const g = computeGrowthPills(closes, TRADING_DAYS_PER_YEAR);
-    const h = computePriceHorizonCagr(data.historical);
-    return [
-      { label: "1Y", pct: g.oneYear },
-      { label: "2Y", pct: g.twoYear },
-      { label: "3Y", pct: g.threeYear },
-      { label: "5Y", pct: h.fiveYear },
-      { label: "10Y", pct: h.tenYear },
-    ].filter((r) => r.pct != null && Number.isFinite(r.pct));
+    // 1Y as a plain change, longer horizons as the average per year; only those the history covers.
+    return computePriceHorizons(data.historical, GROWTH_HORIZONS)
+      .map((h) => ({ label: `${h.years}Y`, pct: h.pct }))
+      .filter((r) => r.pct != null && Number.isFinite(r.pct));
   }, [data.historical]);
 
   const fullDate = useCallback(

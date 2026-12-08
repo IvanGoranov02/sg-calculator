@@ -315,3 +315,24 @@ export async function saveCompanySegments(symbol: string, segments: CompanySegme
     segments ? JSON.stringify(segments) : null,
   );
 }
+
+export type HistoryStat = {
+  symbol: string;
+  kind: string;
+  source: string;
+  n: number;
+  first: string;
+  last: string;
+  addedAt: Date;
+  recent: number;
+};
+
+/** Stored periods per company, kind and source: what was collected, from where, and when. */
+export async function historyStats(): Promise<HistoryStat[]> {
+  await ensureTables();
+  return prisma.$queryRawUnsafe<HistoryStat[]>(
+    `SELECT "symbol", "kind", "source", count(*)::int AS n, min("periodEnd") AS first, max("periodEnd") AS last,
+       max("createdAt") AS "addedAt", (count(*) FILTER (WHERE "createdAt" > now() - interval '7 days'))::int AS recent
+     FROM "FundamentalPeriod" GROUP BY 1, 2, 3`,
+  );
+}

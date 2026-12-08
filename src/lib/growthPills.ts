@@ -4,7 +4,17 @@ export type GrowthPills = {
   oneYear: number | null;
   twoYear: number | null;
   threeYear: number | null;
+  /**
+   * When set, these are shown instead of 1Y / 2Y / 3Y: one pill per horizon the history reaches
+   * (1 year as a plain change, longer ones as the average yearly growth).
+   */
+  horizons?: HorizonPill[];
 };
+
+export type HorizonPill = { years: number; pct: number | null };
+
+/** Horizons of the fundamentals and price pills; each appears only once the history covers it. */
+export const GROWTH_HORIZONS = [1, 3, 5, 10, 20] as const;
 
 const EMPTY_PILLS: GrowthPills = {
   oneYear: null,
@@ -162,12 +172,111 @@ export function extractSeriesValues(
   });
 }
 
+function rowTime(row: Record<string, unknown>): number | null {
+  const pe = typeof row.periodEnd === "string" ? row.periodEnd : typeof row.date === "string" ? row.date : null;
+  if (!pe || pe.length < 10) return null;
+  const ms = utcNoonMs(pe);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Growth over 1, 3, 5, 10 and 20 years from the latest value. A horizon is left out when the
+ * history does not reach back that far (a company with 12 years shows up to 10Y). Periods are
+ * matched by date when the rows carry one, so a missing quarter does not shift the comparison.
+ * A horizon the history covers but where growth cannot be expressed (a loss at either end) is
+ * kept with no value.
+ */
+export function computeHorizonPills(
+  points: { ms: number | null; v: number | null }[],
+  periodsPerYear: number,
+  horizons: readonly number[] = GROWTH_HORIZONS,
+): HorizonPill[] {
+  let last = -1;
+  for (let i = points.length - 1; i >= 0; i--) {
+    const v = points[i]!.v;
+    if (v != null && Number.isFinite(v)) {
+      last = i;
+      break;
+    }
+  }
+  if (last < 0) return [];
+  const end = points[last]!;
+  const endV = end.v as number;
+  const byDate = end.ms != null && points.every((p) => p.ms != null);
+  // A quarter may be dated a few days off its anniversary; a fiscal year a few weeks.
+  const tolerance = (periodsPerYear >= 4 ? 46 : 120) * MS_PER_DAY;
+  const out: HorizonPill[] = [];
+  for (const years of horizons) {
+    let start: number | null | undefined;
+    if (byDate) {
+      const target = shiftYears(end.ms!, -years);
+      let best: { gap: number; v: number | null } | null = null;
+      for (let i = 0; i < last; i++) {
+        const gap = Math.abs(points[i]!.ms! - target);
+        if (gap <= tolerance && (!best || gap < best.gap)) best = { gap, v: points[i]!.v };
+      }
+      if (!best) continue;
+      start = best.v;
+    } else {
+      const idx = last - years * periodsPerYear;
+      if (idx < 0) continue;
+      start = points[idx]!.v;
+    }
+    if (start == null || !Number.isFinite(start)) {
+      out.push({ years, pct: null });
+      continue;
+    }
+    const pct =
+      years === 1
+        ? start === 0
+          ? null
+          : ((endV - start) / Math.abs(start)) * 100
+        : start > 0 && endV >= 0
+          ? cagr(start, endV, years)
+          : null;
+    out.push({ years, pct });
+  }
+  return out;
+}
+
 export function growthPillsForKey(
   rows: Record<string, unknown>[],
   key: string,
   freq: "annual" | "quarterly",
 ): GrowthPills {
-  return computeGrowthPills(extractSeriesValues(rows, key), freq === "annual" ? 1 : 4);
+  const perYear = freq === "annual" ? 1 : 4;
+  const values = extractSeriesValues(rows, key);
+  return {
+    ...computeGrowthPills(values, perYear),
+    horizons: computeHorizonPills(
+      rows.map((r, i) => ({ ms: rowTime(r), v: values[i] ?? null })),
+      perYear,
+    ),
+  };
+}
+
+/** Average yearly price change over each horizon the daily history covers. */
+export function computePriceHorizons(bars: DatedClose[], horizons: readonly number[]): HorizonPill[] {
+  const points = bars
+    .map((bar) => ({ ms: utcNoonMs(bar.date), close: bar.close }))
+    .filter((bar) => Number.isFinite(bar.ms) && Number.isFinite(bar.close) && bar.close > 0)
+    .sort((a, b) => a.ms - b.ms);
+  if (points.length < 2) return [];
+  const end = points[points.length - 1]!;
+  const slack = COVERAGE_SLACK_DAYS * MS_PER_DAY;
+  const out: HorizonPill[] = [];
+  for (const years of horizons) {
+    const target = shiftYears(end.ms, -years);
+    if (points[0]!.ms > target + slack) continue;
+    let best: { gap: number; close: number } | null = null;
+    for (const p of points) {
+      const gap = Math.abs(p.ms - target);
+      if (gap <= slack && (!best || gap < best.gap)) best = { gap, close: p.close };
+    }
+    if (!best) continue;
+    out.push({ years, pct: years === 1 ? ((end.close - best.close) / best.close) * 100 : cagr(best.close, end.close, years) });
+  }
+  return out;
 }
 
 export type GrowthPillsEntry = {

@@ -188,6 +188,7 @@ export function FundamentalChartCard({
       oneYear: t("chartsFund.pill1Y"),
       twoYear: t("chartsFund.pill2Y"),
       threeYear: t("chartsFund.pill3Y"),
+      averageHint: t("chartsFund.pillAverageHint"),
     }),
     [t],
   );
