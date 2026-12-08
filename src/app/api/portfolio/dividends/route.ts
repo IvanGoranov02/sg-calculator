@@ -9,6 +9,7 @@ import {
 import { fetchPortfolioFxRates } from "@/lib/portfolioFxServer";
 import {
   fetchDividendGrowthFromHistory,
+  addUsListingPayDates,
   fetchExDividendDateHistory,
   fetchPortfolioQuotesForHoldings,
 } from "@/lib/portfolioMarketData";
@@ -123,6 +124,7 @@ export async function GET(request: Request) {
     }
 
     const today = new Date().toISOString().slice(0, 10);
+    await addUsListingPayDates(quotes, today);
     const historySymbols = symbolsNeedingExDividendHistory(quotes, today);
     // Stocks no one has opened have no cached dividend history: read growth from Yahoo's payments
     // so every user sees it, not only those whose stocks happen to be cached.

@@ -240,13 +240,58 @@ function isoDay(value: string | null | undefined): string | null {
   return normalizeIsoDateString(value);
 }
 
+/**
+ * A pay date this long after the ex-date belongs to a later dividend. Yahoo
+ * sometimes pairs TSM's December ex-date with the April pay date, which pushed
+ * the January payment off the card. Japanese year-end dividends pay about 90
+ * days after the ex-date, so the window allows that.
+ */
+const PAY_AFTER_EX_MAX_DAYS = 100;
+/** An EU line's ex-date this close to the US listing's is the same dividend. */
+const CROSS_LISTING_EX_DAYS = 5;
+
+function daysBetween(fromIso: string, toIso: string): number | null {
+  const a = parseIsoUtc(fromIso);
+  const b = parseIsoUtc(toIso);
+  return a == null || b == null ? null : Math.round((b - a) / DAY_MS);
+}
+
 /** Prefer the pay date; fall back to ex-dividend when that is the only future date. */
 function upcomingDividendDate(quote: UpcomingDividendQuote, today: string): string | null {
   const pay = isoDay(quote.dividendPayDate);
   const ex = isoDay(quote.exDividendDate);
-  if (pay && pay >= today) return pay;
+  const lag = pay && ex ? daysBetween(ex, pay) : null;
+  // A coming ex-date with a pay date from a later dividend: the ex-date is the next event.
+  const payIsLater = lag != null && lag > PAY_AFTER_EX_MAX_DAYS && ex != null && ex >= today;
+  if (pay && pay >= today && !payIsLater) return pay;
   if (ex && ex >= today) return ex;
   return null;
+}
+
+/**
+ * EU lines of US companies (NVD.DE, FB2A.DE) carry Yahoo's ex-date but no pay
+ * date, so once the ex-date passed the dividend fell off the card although the
+ * cash was still to come. Take the pay date from the US listing when both
+ * listings name the same ex-date.
+ */
+export function withUsListingPayDate<T extends UpcomingDividendQuote>(
+  quote: T,
+  us: { exDividendDate?: string | null; dividendPayDate?: string | null } | null | undefined,
+  today: string,
+): T {
+  const ownPay = isoDay(quote.dividendPayDate);
+  if (!us || (ownPay && ownPay >= today)) return quote;
+  const usPay = isoDay(us.dividendPayDate);
+  const usEx = isoDay(us.exDividendDate);
+  if (!usPay || !usEx || usPay < today) return quote;
+  const lag = daysBetween(usEx, usPay);
+  if (lag == null || lag < 0 || lag > PAY_AFTER_EX_MAX_DAYS) return quote;
+  const ex = isoDay(quote.exDividendDate);
+  if (ex) {
+    const gap = daysBetween(ex, usEx);
+    if (gap == null || Math.abs(gap) > CROSS_LISTING_EX_DAYS) return quote;
+  }
+  return { ...quote, exDividendDate: ex ?? usEx, dividendPayDate: usPay };
 }
 
 const DAY_MS = 86_400_000;

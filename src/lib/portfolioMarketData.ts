@@ -18,13 +18,19 @@ import {
   shouldPreferBrokerPrice,
 } from "@/lib/portfolioQuoteResolve";
 import { extractDividendPayDate, extractExDividendDate } from "@/lib/calendarEvents";
-import { exDividendDatesFromYahooChart, growthPillsFromDividendEvents, resolveUpcomingDividendCurrency } from "@/lib/portfolioDividends";
+import {
+  exDividendDatesFromYahooChart,
+  growthPillsFromDividendEvents,
+  resolveUpcomingDividendCurrency,
+  withUsListingPayDate,
+} from "@/lib/portfolioDividends";
 import type { GrowthPills } from "@/lib/growthPills";
 import {
   parseT212Ticker,
   t212QuoteCurrency,
   t212TickerToYahooCandidates,
   germanListingYahooSymbols,
+  usListingForEuYahooSymbol,
 } from "@/lib/t212Ticker";
 
 const yahooFinance = new YahooFinance({
@@ -582,6 +588,41 @@ export async function fetchDividendGrowthFromHistory(symbols: string[]): Promise
 }
 
 /** Past ex-dividend dates (Yahoo chart events) keyed by symbol. Empty when Yahoo has none. */
+/**
+ * EU lines of US companies (NVD.DE) have no pay date on Yahoo: read it from the
+ * US listing (see withUsListingPayDate). Only paying rows still missing a
+ * future pay date are asked, one request per US company.
+ */
+export async function addUsListingPayDates(rows: Record<string, PortfolioQuoteRow | null>, today: string): Promise<void> {
+  const want = new Map<string, PortfolioQuoteRow[]>();
+  for (const row of Object.values(rows)) {
+    if (!row || (row.dividendPayDate && row.dividendPayDate >= today)) continue;
+    if (!((row.dividendRate ?? 0) > 0 || (row.dividendYield ?? 0) > 0)) continue;
+    const us = usListingForEuYahooSymbol(row.resolvedYahooSymbol ?? row.symbol);
+    if (!us) continue;
+    want.set(us, [...(want.get(us) ?? []), row]);
+  }
+  await Promise.all(
+    [...want].map(async ([us, list]) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const qs = await Promise.race([
+          yahooFinance.quoteSummary(us, { modules: ["calendarEvents"] }, { validateResult: false }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error("US listing timeout")), 8000);
+          }),
+        ]);
+        const dates = { exDividendDate: extractExDividendDate(qs), dividendPayDate: extractDividendPayDate(qs) };
+        for (const row of list) Object.assign(row, withUsListingPayDate(row, dates, today));
+      } catch {
+        // The EU line's own dates stay; projection from history still applies.
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }),
+  );
+}
+
 export async function fetchExDividendDateHistory(symbols: string[]): Promise<Record<string, string[]>> {
   const unique = [...new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean))];
   const out: Record<string, string[]> = {};

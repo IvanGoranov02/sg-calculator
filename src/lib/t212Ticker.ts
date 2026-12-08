@@ -249,6 +249,17 @@ function usPrimaryForEuListing(base: string, german: boolean): string | null {
   return null;
 }
 
+/** US listing of a US company traded on an EU/UK line (NVD.DE → NVDA); null otherwise. */
+export function usListingForEuYahooSymbol(symbol: string): string | null {
+  const upper = symbol.trim().toUpperCase();
+  const dot = upper.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const german = /\.(DE|F|DU|HM|MU|BE|HA|XC|XD)$/i.test(upper);
+  const eu = german || EUR_LISTING_SUFFIX.test(upper) || /\.L$/i.test(upper);
+  if (!eu) return null;
+  return usPrimaryForEuListing(upper.slice(0, dot), german);
+}
+
 /**
  * True when dividends on this symbol are US-source: a bare US ticker (including
  * share classes such as BRK.B), or an EU/UK line that the cross-listing map
