@@ -324,6 +324,12 @@ function statementsToBundle(symbol: string, s: StoreStatements): StockAnalysisBu
 }
 
 /**
+ * Announced quarters (see `releasePeriods`) are read since this deploy. A company checked
+ * before it may be missing one, so it is looked at again right away, not 12 hours later.
+ */
+const RELEASE_QUARTERS_SINCE = Date.parse("2026-12-08T09:30:00Z");
+
+/**
  * A new quarter should be out (reports come a few weeks after the quarter) but the next check
  * was planned further out than a day, as older builds did: look again twice a day meanwhile.
  */
@@ -335,7 +341,9 @@ export function overdueDue(
   const since = now - Date.parse(c.latestQuarter);
   if (!(since > (91 + 21) * DAY_MS && since < (91 + 81) * DAY_MS)) return false;
   if (Date.parse(c.nextCheckAt) - now <= DAY_MS) return false;
-  return c.checkedAt == null || now - Date.parse(c.checkedAt) > DAY_MS / 2;
+  if (c.checkedAt == null) return true;
+  const checked = Date.parse(c.checkedAt);
+  return checked < RELEASE_QUARTERS_SINCE || now - checked > DAY_MS / 2;
 }
 
 function checkDue(company: CompanyRow, now = Date.now()): boolean {

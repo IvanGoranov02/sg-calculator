@@ -128,8 +128,10 @@ test("preliminary quarters have no made-up cash flow, margins or trailing ratios
 test("overdue companies are looked at twice a day until the new quarter is in", async () => {
   const { overdueDue } = await import("./service");
   const now = Date.parse("2026-12-08T12:00:00Z");
-  const nvda = { latestQuarter: "2026-07-26", nextCheckAt: "2026-12-11T09:00:00Z", checkedAt: "2026-12-08T09:00:00Z" };
-  assert.equal(overdueDue(nvda, now), false); // checked 3 hours ago
+  const nvda = { latestQuarter: "2026-07-26", nextCheckAt: "2026-12-11T09:00:00Z", checkedAt: "2026-12-08T10:00:00Z" };
+  assert.equal(overdueDue(nvda, now), false); // checked 2 hours ago
+  // Checked recently, but before announced quarters were read: due now.
+  assert.equal(overdueDue({ ...nvda, checkedAt: "2026-12-08T09:08:00Z" }, now), true);
   assert.equal(overdueDue({ ...nvda, checkedAt: "2026-12-07T20:00:00Z" }, now), true);
   // Not overdue yet: the report cannot be out.
   assert.equal(overdueDue({ ...nvda, latestQuarter: "2026-09-30", checkedAt: null }, now), false);
