@@ -164,3 +164,62 @@ export function buildPortfolio(ciks: string[], filings: StoredFiling[]): Portfol
     return { ...p, previous: prev?.period ?? null, changes: prev ? diffHoldings(p.holdings, prev.holdings) : [] };
   });
 }
+
+/** An investor's estimated cost of a holding, built from the quarters it was bought and sold in. */
+export type CostBasis = {
+  shares: number;
+  /** Average price paid per share (today's share count, so splits do not distort it). */
+  avgCost: number;
+  /** Quarter of the first purchase on record. */
+  since: string;
+  /** Held already in the first stored quarter: its cost there is that quarter's end price. */
+  fromStart: boolean;
+};
+
+export type LastTrade = { period: string; change: Change };
+
+/**
+ * Average cost and last trade of every stock position, quarter by quarter. A 13F report gives no
+ * purchase prices, so each purchase is valued at the price at the end of its quarter (the value
+ * reported divided by the shares); a sale lowers the shares, not the average. An estimate, the
+ * same one sites built on 13F data use.
+ */
+export function estimateCostBasis(
+  first: { period: string; holdings: Position[] } | null,
+  periods: { period: string; changes: Change[] }[],
+): { basis: Map<string, CostBasis>; last: Map<string, LastTrade> } {
+  const state = new Map<string, { shares: number; cost: number; since: string; fromStart: boolean }>();
+  const last = new Map<string, LastTrade>();
+  if (first) {
+    for (const h of first.holdings) {
+      if (h.p || h.t !== "SH" || !(h.s > 0)) continue;
+      const have = state.get(h.c);
+      state.set(h.c, { shares: (have?.shares ?? 0) + h.s, cost: (have?.cost ?? 0) + h.v, since: first.period, fromStart: true });
+    }
+  }
+  const ordered = [...periods].filter((p) => !first || p.period > first.period).sort((a, b) => a.period.localeCompare(b.period));
+  for (const p of ordered) {
+    for (const ch of p.changes) {
+      if (ch.p) continue;
+      if (ch.kind !== "split") last.set(ch.c, { period: p.period, change: ch });
+      const price = ch.s > 0 ? ch.v / ch.s : 0;
+      let st = state.get(ch.c);
+      if (ch.kind === "sold") {
+        state.delete(ch.c);
+        continue;
+      }
+      if (ch.kind === "new" || !st) {
+        state.set(ch.c, { shares: ch.s, cost: ch.v, since: p.period, fromStart: false });
+        continue;
+      }
+      if (ch.split) st = { ...st, shares: st.shares * ch.split };
+      const traded = ch.s - st.shares;
+      if (traded > 0) st = { ...st, cost: st.cost + traded * price, shares: ch.s };
+      else if (traded < 0 && st.shares > 0) st = { ...st, cost: st.cost * (ch.s / st.shares), shares: ch.s };
+      state.set(ch.c, st);
+    }
+  }
+  const basis = new Map<string, CostBasis>();
+  for (const [c, st] of state) if (st.shares > 0) basis.set(c, { shares: st.shares, avgCost: st.cost / st.shares, since: st.since, fromStart: st.fromStart });
+  return { basis, last };
+}

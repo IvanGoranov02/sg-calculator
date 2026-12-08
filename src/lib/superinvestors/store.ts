@@ -290,3 +290,29 @@ export async function readHoldingHistory(slug: string, cusip: string): Promise<H
     cusip,
   );
 }
+
+export type ValuePoint = { slug: string; period: string; total: number; positions: number };
+
+/** Portfolio value of every stored quarter of every investor (for trend lines). */
+export async function readValueHistory(slug?: string): Promise<ValuePoint[]> {
+  await ensureTables();
+  return slug
+    ? prisma.$queryRawUnsafe<ValuePoint[]>(
+        `SELECT "slug","period","total","positions" FROM "InvestorPeriod" WHERE "slug" = $1 ORDER BY "period"`,
+        slug,
+      )
+    : prisma.$queryRawUnsafe<ValuePoint[]>(`SELECT "slug","period","total","positions" FROM "InvestorPeriod" ORDER BY "slug","period"`);
+}
+
+export type TradeRow = { period: string; change: PortfolioPeriod["changes"][number] };
+
+/** Every quarter in which an investor traded one security (options left out). */
+export async function readTradesFor(slug: string, cusip: string): Promise<TradeRow[]> {
+  await ensureTables();
+  return prisma.$queryRawUnsafe<TradeRow[]>(
+    `SELECT p."period", ch AS change FROM "InvestorPeriod" p, jsonb_array_elements(p."changes") ch
+     WHERE p."slug" = $1 AND ch->>'c' = $2 AND ch->>'p' IS NULL ORDER BY p."period"`,
+    slug,
+    cusip,
+  );
+}

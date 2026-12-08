@@ -261,3 +261,39 @@
     scroll-behavior: auto !important;
   }
 }
+/* Superinvestors: bars that grow in, lines that draw, cards that rise in turn. */
+@layer utilities {
+  .animate-bar-grow {
+    transform-origin: left center;
+    animation: bar-grow 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw-line 1400ms cubic-bezier(0.22, 1, 0.36, 1) 150ms forwards;
+  }
+  .animate-rise {
+    animation: page-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw-line {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bar-grow,
+  .animate-draw,
+  .animate-rise {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

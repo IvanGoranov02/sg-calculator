@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { track } from "@/lib/analytics/track";
@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { usePreferences } from "@/lib/preferences/PreferencesProvider";
 import { barsForRange, downsample, niceTicks, tickIndexes, tickLabel, tickUnitFor } from "@/lib/priceChart";
 import type { PerformanceRange, StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
+import type { TradeMarker } from "@/lib/tradeMarkers";
 import { cn } from "@/lib/utils";
 
 const RANGES: PerformanceRange[] = ["1d", "1w", "1m", "3m", "6m", "ytd", "1y", "5y", "max"];
@@ -79,11 +80,19 @@ export type PriceChartData = Pick<StockAnalysisBundle, "historical" | "intraday"
   investor?: { currency?: string | null } | null;
 };
 
-export function StockMetricChart({ data }: { data: PriceChartData }) {
+/** The shortest range that shows every marked quarter. */
+function rangeForMarkers(markers: TradeMarker[] | undefined): PerformanceRange {
+  if (!markers?.length) return "1y";
+  const earliest = markers.reduce((a, m) => (m.start < a ? m.start : a), markers[0]!.start);
+  const yearsBack = (Date.now() - Date.parse(`${earliest}T00:00:00Z`)) / (365.25 * 86_400_000);
+  return yearsBack <= 1 ? "1y" : yearsBack <= 5 ? "5y" : "max";
+}
+
+export function StockMetricChart({ data, markers }: { data: PriceChartData; markers?: TradeMarker[] }) {
   const { locale } = useI18n();
   const c = TEXT[locale === "bg" ? "bg" : "en"];
   const { displayCurrency } = usePreferences();
-  const [range, setRange] = useState<PerformanceRange>("1y");
+  const [range, setRange] = useState<PerformanceRange>(() => rangeForMarkers(markers));
   const [hover, setHover] = useState<number | null>(null);
   /** Where the left button went down; with `hover` it spans the move being measured. */
   const [anchor, setAnchor] = useState<number | null>(null);
@@ -143,8 +152,21 @@ export function StockMetricChart({ data }: { data: PriceChartData }) {
     const domain: [number, number] = [Math.min(lo - pad, yTicks[0] ?? lo), Math.max(hi + pad, yTicks[yTicks.length - 1] ?? hi)];
     const unit = tickUnitFor(range, range === "1d" && Boolean(data.intraday?.length));
     const xTicks = tickIndexes(pts, unit);
-    return { rows, last, base, high, low, avgVolume, yTicks, domain, unit, xTicks };
-  }, [data.historical, data.intraday, data.quote.price, data.quote.change, range]);
+    // Marked quarters that fall in the range, as spans of chart points.
+    const bands = (markers ?? []).flatMap((m) => {
+      let x1 = -1;
+      let x2 = -1;
+      for (const r of rows) {
+        const d = r.date.slice(0, 10);
+        if (d >= m.start && d <= m.end) {
+          if (x1 < 0) x1 = r.i;
+          x2 = r.i;
+        }
+      }
+      return x1 < 0 ? [] : [{ ...m, x1, x2 }];
+    });
+    return { rows, last, base, high, low, avgVolume, yTicks, domain, unit, xTicks, bands };
+  }, [data.historical, data.intraday, data.quote.price, data.quote.change, range, markers]);
 
   const returns = useMemo(() => {
     // 1Y as a plain change, longer horizons as the average per year; only those the history covers.
@@ -234,6 +256,17 @@ export function StockMetricChart({ data }: { data: PriceChartData }) {
             <ReferenceLine key={v} y={v} stroke="var(--border)" strokeOpacity={0.5} />
           ))}
           <ReferenceLine y={model.base} stroke="var(--muted-foreground)" strokeOpacity={0.6} strokeDasharray="2 4" />
+          {model.bands.map((b) => (
+            <ReferenceArea
+              key={`area-${b.start}`}
+              x1={b.x1}
+              x2={Math.max(b.x2, b.x1 + 0.5)}
+              fill={b.kind === "buy" ? UP : DOWN}
+              fillOpacity={0.14}
+              stroke="none"
+              ifOverflow="hidden"
+            />
+          ))}
           <Area
             type="linear"
             dataKey="close"
@@ -244,16 +277,34 @@ export function StockMetricChart({ data }: { data: PriceChartData }) {
             activeDot={{ r: 4, fill: stroke, stroke: "var(--card)", strokeWidth: 2 }}
             isAnimationActive={false}
           />
+          {model.bands.map((b) => (
+            <ReferenceDot
+              key={`dot-${b.start}`}
+              x={b.x2}
+              y={model.rows[b.x2]!.close}
+              r={5}
+              fill={b.kind === "buy" ? UP : DOWN}
+              stroke="var(--card)"
+              strokeWidth={2}
+              ifOverflow="hidden"
+            />
+          ))}
           <Tooltip
             cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1, strokeDasharray: "3 3" }}
             isAnimationActive={false}
             content={({ active, payload }) => {
               const row = active ? (payload?.[0]?.payload as ChartRow | undefined) : undefined;
               if (!row) return null;
+              const trades = model.bands.filter((b) => row.i >= b.x1 && row.i <= b.x2);
               return (
                 <div className="rounded-md border border-border bg-popover/95 px-2.5 py-1.5 text-xs shadow-lg">
                   <p className="text-muted-foreground">{fullDate(row.date)}</p>
                   <p className="font-semibold tabular-nums text-foreground">{money(row.close)}</p>
+                  {trades.map((b) => (
+                    <p key={b.start} className={cn("mt-1 font-medium", b.kind === "buy" ? "text-emerald-400" : "text-red-400")}>
+                      {b.label}
+                    </p>
+                  ))}
                 </div>
               );
             }}

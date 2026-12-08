@@ -13,6 +13,8 @@ import { track } from "@/lib/analytics/track";
 import { formatCurrency, formatCurrencyCompact, formatVolume } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import type { StockQuote } from "@/lib/stockAnalysisTypes";
+import { tradedShares, type Change } from "@/lib/superinvestors/portfolio";
+import { quarterStart, type TradeMarker } from "@/lib/tradeMarkers";
 import { cn } from "@/lib/utils";
 
 type QuickInvestor = {
@@ -43,6 +45,9 @@ const TEXT = {
     avgVol: "Avg. volume (3M)",
     beta: "Beta",
     nextEarnings: "Next earnings",
+    tradesBy: (who: string) => `${who}: trades in this stock`,
+    tradesNote: "Each shaded quarter is one 13F report: green bought, red sold (the day itself is not reported).",
+    kinds: { new: "New position", add: "Added", reduce: "Reduced", sold: "Sold out", split: "Split" } as Record<Change["kind"], string>,
   },
   bg: {
     open: "Пълен анализ",
@@ -56,11 +61,17 @@ const TEXT = {
     avgVol: "Среден обем (3 мес.)",
     beta: "Бета",
     nextEarnings: "Следващ отчет",
+    tradesBy: (who: string) => `${who}: сделки с тази акция`,
+    tradesNote: "Всяко оцветено тримесечие е един 13F отчет: зелено купил, червено продал (денят на сделката не се отчита).",
+    kinds: { new: "Нова позиция", add: "Добавил", reduce: "Намалил", sold: "Продал изцяло", split: "Разделяне" } as Record<Change["kind"], string>,
   },
 } as const;
 
+/** Someone's trades to mark on the chart: where to load them and whose they are. */
+export type QuickViewTrades = { url: string; who: string };
+
 /** Opens the quick window for a ticker from anywhere (e.g. a button that is not a link). */
-const QuickViewContext = createContext<((symbol: string) => void) | null>(null);
+const QuickViewContext = createContext<((symbol: string, trades?: QuickViewTrades) => void) | null>(null);
 
 export function useStockQuickView() {
   return useContext(QuickViewContext);
@@ -88,9 +99,11 @@ export function quickViewSymbolFromHref(href: string, origin: string): string | 
 export function StockQuickViewProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [symbol, setSymbol] = useState<string | null>(null);
+  const [trades, setTrades] = useState<QuickViewTrades | null>(null);
 
-  const open = useCallback((sym: string) => {
+  const open = useCallback((sym: string, withTrades?: QuickViewTrades) => {
     track("quickview.open", { symbol: sym });
+    setTrades(withTrades ?? null);
     setSymbol(sym);
   }, []);
 
@@ -117,7 +130,7 @@ export function StockQuickViewProvider({ children }: { children: React.ReactNode
       <Dialog open={symbol != null} onOpenChange={(o) => !o && setSymbol(null)}>
         {symbol ? (
           <DialogContent className="w-[min(52rem,96vw)] gap-0 p-0 sm:p-0" showClose>
-            <QuickViewBody key={symbol} symbol={symbol} onClose={() => setSymbol(null)} />
+            <QuickViewBody key={`${symbol}|${trades?.url ?? ""}`} symbol={symbol} trades={trades} onClose={() => setSymbol(null)} />
           </DialogContent>
         ) : null}
       </Dialog>
@@ -127,9 +140,41 @@ export function StockQuickViewProvider({ children }: { children: React.ReactNode
 
 const cache = new Map<string, { at: number; data: QuickData }>();
 
-function QuickViewBody({ symbol, onClose }: { symbol: string; onClose: () => void }) {
+function quarterName(end: string): string {
+  return `Q${Math.ceil(Number(end.slice(5, 7)) / 3)} ${end.slice(0, 4)}`;
+}
+
+function QuickViewBody({ symbol, trades, onClose }: { symbol: string; trades: QuickViewTrades | null; onClose: () => void }) {
   const { locale } = useI18n();
   const c = TEXT[locale === "bg" ? "bg" : "en"];
+  const [markers, setMarkers] = useState<TradeMarker[] | null>(trades ? null : []);
+
+  useEffect(() => {
+    if (!trades) return;
+    let alive = true;
+    fetch(trades.url)
+      .then((r) => (r.ok ? (r.json() as Promise<{ trades: { period: string; change: Change }[] }>) : Promise.reject(new Error("trades"))))
+      .then((j) => {
+        if (!alive) return;
+        setMarkers(
+          j.trades.map(({ period, change }) => {
+            const before = change.ps * (change.split ?? 1);
+            const rel = before > 0 && change.s > 0 ? tradedShares(change) / before : null;
+            const pct = rel == null ? "" : ` ${rel > 0 ? "+" : "−"}${Math.abs(rel * 100).toFixed(Math.abs(rel) < 0.1 ? 1 : 0)}%`;
+            return {
+              start: quarterStart(period),
+              end: period,
+              kind: tradedShares(change) > 0 ? "buy" : "sell",
+              label: `${quarterName(period)} · ${c.kinds[change.kind]}${pct}`,
+            } satisfies TradeMarker;
+          }),
+        );
+      })
+      .catch(() => alive && setMarkers([]));
+    return () => {
+      alive = false;
+    };
+  }, [trades, c.kinds]);
   // A stock opened a moment ago shows at once; older copies show while a fresh one loads.
   const [data, setData] = useState<QuickData | null>(() => cache.get(symbol)?.data ?? null);
   const [error, setError] = useState(false);
@@ -227,7 +272,26 @@ function QuickViewBody({ symbol, onClose }: { symbol: string; onClose: () => voi
 
       {data ? (
         <div className="flex min-w-0 flex-col gap-4 p-3 sm:p-4">
-          <StockMetricChart data={data} />
+          {markers ? <StockMetricChart data={data} markers={markers.length ? markers : undefined} /> : null}
+          {trades && markers?.length ? (
+            <div className="px-1">
+              <p className="text-sm font-semibold">{c.tradesBy(trades.who)}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[...markers].reverse().map((m) => (
+                  <span
+                    key={m.start}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums",
+                      m.kind === "buy" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" : "border-red-500/40 bg-red-500/10 text-red-400",
+                    )}
+                  >
+                    {m.label}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{c.tradesNote}</p>
+            </div>
+          ) : null}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 px-1 pb-2 text-sm sm:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className="min-w-0">
