@@ -4,7 +4,7 @@ import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to StockGauge by Vrozex.",
+  description: "Sign in to vrozex.",
   alternates: { canonical: "/login" },
 };
 

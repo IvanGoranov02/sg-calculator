@@ -91,15 +91,7 @@ export function Sidebar({ className, collapsed = false, pinned = false, onToggle
           {collapsed ? (
             <VrozexMark decorative className="size-7 text-sidebar-foreground" />
           ) : (
-            <span className="flex min-w-0 flex-col justify-center gap-1">
-              <span className="truncate text-xs font-semibold leading-none tracking-tight text-sidebar-foreground">
-                {t("nav.brand")}
-              </span>
-              <span className="flex min-w-0 items-center gap-1">
-                <span className="shrink-0 text-[10px] leading-none text-muted-foreground">{t("nav.by")}</span>
-                <VrozexWordmark decorative className="h-3.5 w-auto max-w-[8.5rem] text-sidebar-foreground" />
-              </span>
-            </span>
+            <VrozexWordmark decorative className="h-5 w-auto max-w-full text-sidebar-foreground" />
           )}
         </Link>
         {onTogglePinned ? (

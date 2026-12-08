@@ -1,4 +1,4 @@
-# StockGauge
+# vrozex
 
 Next.js stock analysis UI. Fundamentals come from **SEC EDGAR XBRL** (as-reported filings, free, no API key) for all SEC filers — US companies plus foreign issuers with US listings/ADRs. Quotes, price history, and fundamentals gap-filling come from [yahoo-finance2](https://github.com/gadicc/yahoo-finance2); **Gemini** is only a fallback for symbols not covered by EDGAR (e.g. Europe-only listings).
 

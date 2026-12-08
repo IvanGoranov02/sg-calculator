@@ -42,10 +42,9 @@ export function TopHeader() {
           <Link
             href="/dashboard"
             aria-label={t("nav.brandTitle")}
-            className={searchOpen ? "hidden" : "flex shrink-0 flex-col justify-center"}
+            className={searchOpen ? "hidden" : "flex shrink-0 items-center"}
           >
-            <span className="text-[11px] font-semibold leading-none tracking-tight">{t("nav.brand")}</span>
-            <VrozexWordmark decorative className="mt-0.5 h-3.5 w-auto text-foreground" />
+            <VrozexWordmark decorative className="h-5 w-auto text-foreground" />
           </Link>
           {/* sm+: inline search. Phones: icon toggle. */}
           <div className="hidden min-w-0 flex-1 sm:block sm:max-w-md">

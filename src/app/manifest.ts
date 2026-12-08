@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "StockGauge by Vrozex",
-    short_name: "StockGauge",
+    name: "vrozex",
+    short_name: "vrozex",
     description: "Stock analysis, DCF, and watchlist.",
     start_url: "/",
     display: "standalone",

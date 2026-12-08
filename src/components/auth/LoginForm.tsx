@@ -22,12 +22,8 @@ export function LoginForm() {
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-6">
-      <Link href="/dashboard" aria-label={t("nav.brandTitle")} className="flex flex-col items-center gap-2">
-        <span className="text-sm font-semibold tracking-tight">{t("nav.brand")}</span>
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          {t("nav.by")}
-          <VrozexWordmark decorative className="h-4 w-auto text-foreground" />
-        </span>
+      <Link href="/dashboard" aria-label={t("nav.brandTitle")} className="flex items-center">
+        <VrozexWordmark decorative className="h-7 w-auto text-foreground" />
       </Link>
       <Card className="w-full border-border bg-card shadow-xl ring-border">
       <CardHeader className="border-b border-border">

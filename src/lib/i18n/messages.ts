@@ -12,8 +12,8 @@ export interface MessageDict {
 export const messages: Record<AppLocale, MessageDict> = {
   en: {
     meta: {
-      title: "StockGauge by Vrozex",
-      description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
+      title: "vrozex",
+      description: "Stock analysis, DCF, and watchlist.",
     },
     nav: {
       dashboard: "Dashboard",
@@ -26,9 +26,7 @@ export const messages: Record<AppLocale, MessageDict> = {
       watchlist: "Watchlist",
       portfolio: "Portfolio",
       superinvestors: "Superinvestors",
-      brand: "StockGauge",
-      brandTitle: "StockGauge by Vrozex",
-      by: "by",
+      brandTitle: "vrozex",
       studioLink: "A Vrozex app",
       footer: "Data for illustration only",
     },
@@ -1002,8 +1000,8 @@ export const messages: Record<AppLocale, MessageDict> = {
   },
   bg: {
     meta: {
-      title: "StockGauge от Vrozex",
-      description: "Анализ на акции, DCF и списък за наблюдение. StockGauge от Vrozex.",
+      title: "vrozex",
+      description: "Анализ на акции, DCF и списък за наблюдение.",
     },
     nav: {
       dashboard: "Табло",
@@ -1016,9 +1014,7 @@ export const messages: Record<AppLocale, MessageDict> = {
       watchlist: "Списък",
       portfolio: "Портфолио",
       superinvestors: "Суперинвеститори",
-      brand: "StockGauge",
-      brandTitle: "StockGauge от Vrozex",
-      by: "от",
+      brandTitle: "vrozex",
       studioLink: "Приложение на Vrozex",
       footer: "Данни само за илюстрация",
     },

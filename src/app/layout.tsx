@@ -25,19 +25,19 @@ const siteOrigin = canonicalSiteOrigin();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
-  title: { default: "StockGauge by Vrozex", template: "%s · StockGauge" },
-  description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
-  applicationName: "StockGauge",
+  title: { default: "vrozex", template: "%s · vrozex" },
+  description: "Stock analysis, DCF, and watchlist.",
+  applicationName: "vrozex",
   openGraph: {
     type: "website",
-    siteName: "StockGauge",
-    title: "StockGauge by Vrozex",
-    description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
+    siteName: "vrozex",
+    title: "vrozex",
+    description: "Stock analysis, DCF, and watchlist.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "StockGauge by Vrozex",
-    description: "Stock analysis, DCF, and watchlist. StockGauge by Vrozex.",
+    title: "vrozex",
+    description: "Stock analysis, DCF, and watchlist.",
   },
 };
 
