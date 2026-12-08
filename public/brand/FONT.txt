@@ -1,17 +1,17 @@
 Vrozex wordmark
 ================
 
-The lowercase word "vrozex" is set in Michroma Regular and converted to outlines.
-Michroma has a single weight; the design is a medium-bold squared techno sans.
-The font file is not shipped with this app.
+The lowercase word "vrozex" uses the same outlines as the studio site
+(sngweb branch cursor/rebrand-vrozex-d9c6, public/brand/lockup-white.svg).
+Those outlines are Chakra Petch SemiBold, with the tracking already baked
+into the paths. The font file is not shipped with this app.
 
-The studio repo's first wordmark pass used League Spartan. That face is rounder
-and was rejected. Michroma is the closest SIL OFL match: wide letterforms, an
-"o" and "e" drawn as rounded rectangles with chamfered corners, and angular
-terminals.
+League Spartan was rejected: it is rounder and heavier than the wordmark
+this lockup is meant to match. Michroma was an earlier stand-in here and
+was replaced so both sites use one SVG.
 
-Font: Michroma
-Copyright: 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
+Font: Chakra Petch SemiBold
+Copyright: 2018 Cadson Demak (https://github.com/cadsondemak/chakra-petch)
 License: SIL Open Font License, Version 1.1
 https://scripts.sil.org/OFL
 https://openfontlicense.org
