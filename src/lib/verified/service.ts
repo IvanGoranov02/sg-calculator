@@ -323,8 +323,24 @@ function statementsToBundle(symbol: string, s: StoreStatements): StockAnalysisBu
   return bundle;
 }
 
+/**
+ * A new quarter should be out (reports come a few weeks after the quarter) but the next check
+ * was planned further out than a day, as older builds did: look again twice a day meanwhile.
+ */
+export function overdueDue(
+  c: Pick<CompanyRow, "latestQuarter" | "nextCheckAt" | "checkedAt">,
+  now = Date.now(),
+): boolean {
+  if (!c.latestQuarter || !c.nextCheckAt) return false;
+  const since = now - Date.parse(c.latestQuarter);
+  if (!(since > (91 + 21) * DAY_MS && since < (91 + 81) * DAY_MS)) return false;
+  if (Date.parse(c.nextCheckAt) - now <= DAY_MS) return false;
+  return c.checkedAt == null || now - Date.parse(c.checkedAt) > DAY_MS / 2;
+}
+
 function checkDue(company: CompanyRow, now = Date.now()): boolean {
   if (company.version !== STORE_VERSION) return true;
+  if (overdueDue(company, now)) return true;
   if (backfillDue(company, now)) return true;
   return company.nextCheckAt != null && Date.parse(company.nextCheckAt) <= now;
 }
@@ -426,13 +442,19 @@ export type QueueRun = {
 
 /** Symbols to work on now: never-built universe companies first (largest first), then due checks. */
 export function pickQueue(
-  companies: (Pick<CompanyRow, "symbol" | "version" | "nextCheckAt"> & Partial<Pick<CompanyRow, "profile" | "full" | "periods" | "issues">>)[],
+  companies: (Pick<CompanyRow, "symbol" | "version" | "nextCheckAt"> &
+    Partial<Pick<CompanyRow, "profile" | "full" | "periods" | "issues" | "latestQuarter" | "checkedAt">>)[],
   now = Date.now(),
 ): string[] {
   const known = new Map(companies.map((c) => [c.symbol, c]));
   const missing = UNIVERSE.filter((u) => !known.has(u.s)).map((u) => u.s);
   const due = companies
-    .filter((c) => c.version !== STORE_VERSION || (c.nextCheckAt != null && Date.parse(c.nextCheckAt) <= now))
+    .filter(
+      (c) =>
+        c.version !== STORE_VERSION ||
+        (c.nextCheckAt != null && Date.parse(c.nextCheckAt) <= now) ||
+        overdueDue({ latestQuarter: c.latestQuarter ?? null, nextCheckAt: c.nextCheckAt, checkedAt: c.checkedAt ?? null }, now),
+    )
     .sort((a, b) => Date.parse(a.nextCheckAt ?? "1970-01-01") - Date.parse(b.nextCheckAt ?? "1970-01-01"))
     .map((c) => c.symbol);
   // Short histories waiting for older quarters, largest companies first (a few a day fit the free plan).

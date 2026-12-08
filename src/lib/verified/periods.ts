@@ -702,8 +702,9 @@ export function nextCheckTime(
   if (Number.isFinite(latest)) {
     const firstLook = latest + (91 + 21) * DAY_MS;
     if (now < firstLook) return firstLook;
-    // Overdue: look every 3 days, then weekly once it is clearly late.
-    return now + (now - firstLook > 60 * DAY_MS ? 7 : 3) * DAY_MS;
+    // Overdue: look daily (results are often announced before the report is filed, and the
+    // announcement is picked up as a preliminary quarter), then weekly once it is clearly late.
+    return now + (now - firstLook > 60 * DAY_MS ? 7 : 1) * DAY_MS;
   }
   const annual = cov.latestAnnual ? Date.parse(cov.latestAnnual) : NaN;
   if (Number.isFinite(annual)) {

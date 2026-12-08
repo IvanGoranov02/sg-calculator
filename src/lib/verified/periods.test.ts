@@ -171,7 +171,7 @@ test("next check: nothing before the report can exist, then every few days", () 
   const first = nextCheckTime(cov, { now, hasRows: true });
   assert.equal(new Date(first).toISOString().slice(0, 10), "2027-01-20");
   const late = Date.parse("2027-02-01");
-  assert.equal(nextCheckTime(cov, { now: late, hasRows: true }), late + 3 * DAY);
+  assert.equal(nextCheckTime(cov, { now: late, hasRows: true }), late + 1 * DAY);
   assert.equal(nextCheckTime(cov, { now, hasRows: true, awaitingConfirmation: true }), now + 5 * DAY);
   assert.equal(nextCheckTime({ latestQuarter: null, latestAnnual: null }, { now, hasRows: false }), now + 30 * DAY);
 });

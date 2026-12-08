@@ -124,3 +124,15 @@ test("preliminary quarters have no made-up cash flow, margins or trailing ratios
   const filedOnly = ttmMetricsFromRows(NVDA);
   assert.deepEqual(ttm, filedOnly);
 });
+
+test("overdue companies are looked at twice a day until the new quarter is in", async () => {
+  const { overdueDue } = await import("./service");
+  const now = Date.parse("2026-12-08T12:00:00Z");
+  const nvda = { latestQuarter: "2026-07-26", nextCheckAt: "2026-12-11T09:00:00Z", checkedAt: "2026-12-08T09:00:00Z" };
+  assert.equal(overdueDue(nvda, now), false); // checked 3 hours ago
+  assert.equal(overdueDue({ ...nvda, checkedAt: "2026-12-07T20:00:00Z" }, now), true);
+  // Not overdue yet: the report cannot be out.
+  assert.equal(overdueDue({ ...nvda, latestQuarter: "2026-09-30", checkedAt: null }, now), false);
+  // Next check is within a day anyway.
+  assert.equal(overdueDue({ ...nvda, nextCheckAt: "2026-12-08T20:00:00Z", checkedAt: null }, now), false);
+});
