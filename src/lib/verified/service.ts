@@ -39,6 +39,7 @@ import { yahooFinance } from "@/lib/yahooFinanceClient";
 import { fetchYahooFundamentalsPayload } from "@/lib/yahooFundamentalsMerge";
 import {
   acceptBackfill,
+  alphaVantageBlocked,
   alphaVantageKey,
   alphaVantagePeriods,
   fetchAlphaVantageStatements,
@@ -64,6 +65,8 @@ export type StoreMeta = {
   periods: number;
   verifiedPeriods: number;
   builtAt: string | null;
+  /** What became of the older history from the third source, when it was asked. */
+  history?: string | null;
 };
 
 export type BuildOutcome = {
@@ -258,12 +261,16 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
 }
 
 /* ------------------------------------------------------------------ */
-/* Older quarters from a third source                                   */
+/* Older history from a third source                                    */
 /* ------------------------------------------------------------------ */
 
-const BACKFILL_DONE = "backfill_done";
-const BACKFILL_NONE = "backfill_none";
-const BACKFILL_WAIT = "backfill_wait";
+// "history_*" replaced "backfill_*" (quarters of short histories only): those are asked again.
+const BACKFILL_DONE = "history_done";
+const BACKFILL_NONE = "history_none";
+const BACKFILL_WAIT = "history_wait";
+const HISTORY_CODES = new Set([BACKFILL_DONE, BACKFILL_NONE, BACKFILL_WAIT]);
+/** Companies asked for older history per queue run: the free plan serves about 8 a day. */
+export const HISTORY_PER_RUN = 8;
 
 /** A finished attempt (filled or nothing usable) is not repeated; an admin rebuild tries again. */
 function carriedBackfillMarker(prev: CompanyRow | null, force: boolean): MergeIssue | null {
@@ -271,17 +278,17 @@ function carriedBackfillMarker(prev: CompanyRow | null, force: boolean): MergeIs
   return prev.issues.find((i) => i.code === BACKFILL_DONE || i.code === BACKFILL_NONE) ?? null;
 }
 
-/** Short quarterly history that the third source may extend (banks report other lines there). */
+/** Every company's history may be extended (banks report other lines there, so not theirs). */
 function wantsBackfill(profile: "bank" | "general", rows: PeriodRow[]): boolean {
-  return alphaVantageKey() != null && profile === "general" && rows.length > 0 && !storeCoverage(rows).full;
+  return alphaVantageKey() != null && !alphaVantageBlocked() && profile === "general" && rows.length > 0;
 }
 
-/** Stored companies whose older quarters should be asked for now. */
+/** Stored companies whose older history should be asked for now. */
 export function backfillDue(
-  c: Pick<CompanyRow, "profile" | "full" | "periods" | "issues" | "nextCheckAt">,
+  c: Pick<CompanyRow, "profile" | "periods" | "issues" | "nextCheckAt">,
   now = Date.now(),
 ): boolean {
-  if (alphaVantageKey() == null || c.profile !== "general" || c.full || c.periods === 0) return false;
+  if (alphaVantageKey() == null || alphaVantageBlocked(now) || c.profile !== "general" || c.periods === 0) return false;
   if (c.issues.some((i) => i.code === BACKFILL_DONE || i.code === BACKFILL_NONE)) return false;
   const waiting = c.issues.some((i) => i.code === BACKFILL_WAIT);
   return !waiting || (c.nextCheckAt != null && Date.parse(c.nextCheckAt) <= now);
@@ -298,21 +305,28 @@ async function backfillQuarters(
       rows: [],
       marker:
         got.reason === "not_covered"
-          ? { code: BACKFILL_NONE, message: `Older quarters: Alpha Vantage has none (${got.message}).` }
-          : { code: BACKFILL_WAIT, message: `Older quarters: will retry (${got.message}).` },
+          ? { code: BACKFILL_NONE, message: `Older history: Alpha Vantage has none (${got.message}).` }
+          : { code: BACKFILL_WAIT, message: `Older history: will retry (${got.message}).` },
     };
   }
   const check = acceptBackfill(alphaVantagePeriods(got.statements), rows, currency);
   if (!check.rows.length) {
-    return { rows: [], marker: { code: BACKFILL_NONE, message: `Older quarters from Alpha Vantage not used: ${check.reason}.` } };
+    return { rows: [], marker: { code: BACKFILL_NONE, message: `Older history from Alpha Vantage not used: ${check.reason}.` } };
   }
   return {
     rows: check.rows.map((p) => ({ symbol, kind: p.kind, end: p.end, trust: "single" as const, source: "alphavantage" as const, data: p.data })),
     marker: {
       code: BACKFILL_DONE,
-      message: `${check.rows.length} older quarters from Alpha Vantage (matched ${check.overlap} known quarters).`,
+      message: historyMessage(check.rows, check.overlap),
     },
   };
+}
+
+function historyMessage(rows: { kind: string; end: string }[], matched: number): string {
+  const years = rows.filter((r) => r.kind === "A").length;
+  const quarters = rows.length - years;
+  const from = rows.reduce((min, r) => (r.end < min ? r.end : min), rows[0]?.end ?? "");
+  return `Older history from Alpha Vantage: ${years} years and ${quarters} quarters back to ${from.slice(0, 4)} (agreed on ${matched} stored periods).`;
 }
 
 function statementsToBundle(symbol: string, s: StoreStatements): StockAnalysisBundle {
@@ -360,7 +374,8 @@ export function overdueDue(
 function checkDue(company: CompanyRow, now = Date.now()): boolean {
   if (company.version !== STORE_VERSION) return true;
   if (overdueDue(company, now)) return true;
-  if (backfillDue(company, now)) return true;
+  // Page views ask for short histories only; the rest is filled in by the queue, a few a day.
+  if (!company.full && backfillDue(company, now)) return true;
   return company.nextCheckAt != null && Date.parse(company.nextCheckAt) <= now;
 }
 
@@ -431,6 +446,7 @@ export async function loadFromStore(
     periods: cov.total,
     verifiedPeriods: cov.verified,
     builtAt: company.builtAt,
+    history: company.issues.find((i) => HISTORY_CODES.has(i.code))?.message ?? null,
   };
   const bundle = cov.full ? statementsToBundle(symbol, structuredClone(statements)) : null;
   // Only what the page draws; the bookkeeping of the reader stays in the database.
@@ -476,7 +492,7 @@ export function pickQueue(
     )
     .sort((a, b) => Date.parse(a.nextCheckAt ?? "1970-01-01") - Date.parse(b.nextCheckAt ?? "1970-01-01"))
     .map((c) => c.symbol);
-  // Short histories waiting for older quarters, largest companies first (a few a day fit the free plan).
+  // Companies waiting for older history (a few a day fit the free plan).
   const rank = new Map(UNIVERSE.map((u, i) => [u.s, i]));
   const dueSet = new Set(due);
   const backfill = companies
@@ -487,9 +503,11 @@ export function pickQueue(
         c.full != null &&
         c.periods != null &&
         c.issues != null &&
-        backfillDue({ profile: c.profile, full: c.full, periods: c.periods, issues: c.issues, nextCheckAt: c.nextCheckAt }, now),
+        backfillDue({ profile: c.profile, periods: c.periods, issues: c.issues, nextCheckAt: c.nextCheckAt }, now),
     )
-    .sort((a, b) => (rank.get(a.symbol) ?? 1e9) - (rank.get(b.symbol) ?? 1e9))
+    // Shortest stored histories first (the filings already reach back for most US companies), then the largest companies.
+    .sort((a, b) => (a.periods ?? 0) - (b.periods ?? 0) || (rank.get(a.symbol) ?? 1e9) - (rank.get(b.symbol) ?? 1e9))
+    .slice(0, HISTORY_PER_RUN)
     .map((c) => c.symbol);
   return [...missing, ...due, ...backfill];
 }

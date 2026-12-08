@@ -74,3 +74,30 @@ export async function writeSecretSetting(key: string, value: string | null): Pro
   }
   cache.set(key, { value, at: Date.now() });
 }
+
+/** A plain (not secret) setting; null when unset. Cached for a minute. */
+export async function readSetting(key: string): Promise<string | null> {
+  const hit = cache.get(`plain:${key}`);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  await ensureTable();
+  const rows = await prisma.$queryRawUnsafe<{ value: string }[]>(`SELECT "value" FROM "AppSetting" WHERE "key" = $1`, key);
+  const value = rows[0]?.value ?? null;
+  cache.set(`plain:${key}`, { value, at: Date.now() });
+  return value;
+}
+
+/** Stores (or with null, removes) a plain setting. */
+export async function writeSetting(key: string, value: string | null): Promise<void> {
+  await ensureTable();
+  if (value == null) {
+    await prisma.$executeRawUnsafe(`DELETE FROM "AppSetting" WHERE "key" = $1`, key);
+  } else {
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "AppSetting" ("key", "value", "updatedAt") VALUES ($1, $2, now())
+       ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updatedAt" = now()`,
+      key,
+      value,
+    );
+  }
+  cache.set(`plain:${key}`, { value, at: Date.now() });
+}

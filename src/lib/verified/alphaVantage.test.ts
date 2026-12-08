@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { acceptBackfill, alphaVantagePeriods, alphaVantageSymbol, type AvStatements } from "./alphaVantage";
 import type { PeriodRow } from "./periods";
-import { pickQueue } from "./service";
+import { HISTORY_PER_RUN, pickQueue } from "./service";
 
 const ENDS = ["2024-03-31", "2024-06-30", "2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31"];
 
@@ -84,7 +84,7 @@ test("refuses a source in another currency or unit", () => {
 test("refuses when there is nothing to compare with", () => {
   const res = acceptBackfill(alphaVantagePeriods(av()), [], "TWD");
   assert.equal(res.rows.length, 0);
-  assert.equal(res.reason, "no quarter to compare with");
+  assert.equal(res.reason, "no period to compare with");
 });
 
 test("drops a year whose quarters do not add up to the filed year", () => {
@@ -101,7 +101,45 @@ test("per-share figures are dropped when they do not match the other source", ()
   assert.ok(res.rows.every((r) => r.data.inc.dilutedEps === undefined));
 });
 
-test("queue asks for older quarters once, and again after a rate-limit wait", () => {
+test("yearly reports come along, and a restated old quarter does not block the rest", () => {
+  const src = av();
+  src.annual = {
+    income: [
+      { fiscalDateEnding: "2023-12-31", reportedCurrency: "TWD", totalRevenue: "300", netIncome: "120" },
+      { fiscalDateEnding: "2024-12-31", reportedCurrency: "TWD", totalRevenue: "460", netIncome: "166" },
+    ],
+    balance: [],
+    cash: [],
+  };
+  const mapped = alphaVantagePeriods(src);
+  assert.equal(mapped.periods.filter((p) => p.kind === "A").length, 2);
+  // Store: 2025 quarters (one restated by 10%) and FY2024.
+  const known = [...ENDS.slice(4).map((e, k) => q(e, k + 4)), year("2024-12-31", 460, 166)];
+  known[0] = { ...known[0]!, data: { ...known[0]!.data, inc: { ...known[0]!.data.inc, revenue: 154 } } };
+  const res = acceptBackfill(mapped, known, "TWD");
+  assert.equal(res.reason, null);
+  assert.ok(res.rows.some((r) => r.kind === "A" && r.end === "2023-12-31"));
+  assert.ok(!res.rows.some((r) => r.kind === "A" && r.end === "2024-12-31"));
+  assert.equal(res.rows.filter((r) => r.kind === "Q").length, 4);
+});
+
+test("a source period close to a stored one is never added as another period", () => {
+  // Stored on the real fiscal end (last Sunday), the source dates it on the month end, revised.
+  const known = [...ENDS.slice(4).map((e, k) => q(e, k + 4)), { ...q("2024-12-29", 3), data: { inc: { revenue: 999, grossProfit: 0, operatingExpenses: 0, netIncome: 1 } } }];
+  const res = acceptBackfill(alphaVantagePeriods(av()), known, "TWD");
+  assert.ok(!res.rows.some((r) => r.end === "2024-12-31"));
+  assert.ok(res.rows.some((r) => r.end === "2024-09-30"));
+});
+
+test("the newest shared periods must agree", () => {
+  const known = ENDS.slice(4).map((e, k) => q(e, k + 4));
+  known[3] = { ...known[3]!, data: { ...known[3]!.data, inc: { ...known[3]!.data.inc, revenue: 500 } } };
+  const res = acceptBackfill(alphaVantagePeriods(av()), known, "TWD");
+  assert.equal(res.rows.length, 0);
+  assert.match(res.reason ?? "", /disagrees/);
+});
+
+test("queue asks every company once for older history, a few per run, short histories first", () => {
   const prev = process.env.ALPHA_VANTAGE_API_KEY;
   process.env.ALPHA_VANTAGE_API_KEY = "test";
   try {
@@ -110,17 +148,18 @@ test("queue asks for older quarters once, and again after a rate-limit wait", ()
     const base = { version: 1, nextCheckAt: later, profile: "general" as const, periods: 9 };
     const list = pickQueue(
       [
-        { ...base, symbol: "TSM", full: false, issues: [] },
         { ...base, symbol: "AAPL", full: true, issues: [] },
-        { ...base, symbol: "BABA", full: false, issues: [{ code: "backfill_none", message: "" }] },
-        { ...base, symbol: "ASML", full: false, issues: [{ code: "backfill_wait", message: "" }] },
+        { ...base, symbol: "TSM", full: false, periods: 5, issues: [{ code: "backfill_done", message: "" }] },
+        { ...base, symbol: "BABA", full: false, issues: [{ code: "history_none", message: "" }] },
+        { ...base, symbol: "ASML", full: false, issues: [{ code: "history_wait", message: "" }] },
+        { ...base, symbol: "JPM", full: true, profile: "bank" as const, issues: [] },
       ],
       now,
     );
-    assert.ok(list.includes("TSM"));
-    assert.ok(!list.includes("AAPL"));
-    assert.ok(!list.includes("BABA"));
-    assert.ok(!list.includes("ASML"));
+    const history = list.filter((s) => ["AAPL", "TSM", "BABA", "ASML", "JPM"].includes(s));
+    assert.deepEqual(history, ["TSM", "AAPL"]);
+    const many = Array.from({ length: 30 }, (_, i) => ({ ...base, symbol: `ZZQ${i}`, full: true, issues: [] }));
+    assert.equal(pickQueue(many, now).filter((s) => s.startsWith("ZZQ")).length, HISTORY_PER_RUN);
   } finally {
     if (prev === undefined) delete process.env.ALPHA_VANTAGE_API_KEY;
     else process.env.ALPHA_VANTAGE_API_KEY = prev;
