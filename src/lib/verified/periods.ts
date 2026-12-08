@@ -125,10 +125,14 @@ export function secPeriods(s: VerifiedStatements, bank: BankSeries | null): Sour
     const key = nearestBy([...map.keys()], (k) => k, end, 3);
     return key ? map.get(key) : undefined;
   };
+  // Alignment fills a quarter without cash flow statement with a placeholder (free cash flow
+  // = 85% of net income, nothing else): never store it as a figure.
+  const real = <T extends { operatingCashFlow?: number | null; capitalExpenditure?: number | null }>(c: T | null | undefined) =>
+    c && (c.operatingCashFlow != null || c.capitalExpenditure != null) ? c : undefined;
   for (const inc of s.income) {
     if (!usableIncome(inc)) continue;
     const end = d10(inc.date);
-    const cf = s.cashFlow.find((c) => c.fiscalYear === inc.fiscalYear);
+    const cf = real(s.cashFlow.find((c) => c.fiscalYear === inc.fiscalYear));
     const bs = s.balanceSheet.find((b) => b.fiscalYear === inc.fiscalYear);
     out.push({
       kind: "A",
@@ -139,7 +143,7 @@ export function secPeriods(s: VerifiedStatements, bank: BankSeries | null): Sour
   for (const inc of s.incomeQuarterly) {
     if (!usableIncome(inc)) continue;
     const end = d10(inc.date);
-    const cf = nearestBy(s.cashFlowQuarterly, (c) => c.date, end, 3);
+    const cf = real(nearestBy(s.cashFlowQuarterly, (c) => c.date, end, 3));
     const bs = nearestBy(s.balanceSheetQuarterly, (b) => b.date, end, 3);
     out.push({
       kind: "Q",

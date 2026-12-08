@@ -5,7 +5,7 @@
  */
 
 import { bundleFromCompanyFacts, type EdgarCompanyFacts } from "@/lib/edgar/normalize";
-import { trimBundleToFundamentalsWindow } from "@/lib/fundamentalsHistoryLimits";
+import { trimBundleToFundamentalsWindow, STORE_HISTORY_YEARS } from "@/lib/fundamentalsHistoryLimits";
 import { sanitizeBundleDilutedShares } from "@/lib/shareCountSanity";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import type { YahooFundamentalsPayload } from "@/lib/yahooFundamentalsMerge";
@@ -56,7 +56,9 @@ export function buildStatementsFromFacts(symbol: string, facts: EdgarCompanyFact
   const bundle = bundleFromCompanyFacts(symbol, facts);
   if (!bundle) return null;
   sanitizeBundleDilutedShares(bundle);
-  trimBundleToFundamentalsWindow(bundle);
+  // Everything the filings have (structured data reaches back to about 2007): the store keeps
+  // it for good, the page still shows the last five years.
+  trimBundleToFundamentalsWindow(bundle, STORE_HISTORY_YEARS);
   return {
     name: bundle.quote.name,
     currency: bundle.investor.currency,
