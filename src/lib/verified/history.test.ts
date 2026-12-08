@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { filterAnnualRowsByPeriod, filterQuarterlyChartRowsByPeriod } from "../stockPeriodCore";
-import { acceptBackfill, alphaVantagePeriods, type AvStatements } from "./alphaVantage";
+import { acceptBackfill, alphaVantagePeriods, backfillQuartersFailingYears, type AvStatements } from "./alphaVantage";
 import { applyStoreChanges, deriveMissingQuarters, planStoreChanges, type PeriodRow } from "./periods";
 import { HISTORY_DEPTH, pickQueue } from "./service";
 
@@ -133,4 +133,15 @@ test("companies built before the whole history was collected are rebuilt, larges
 test("quarters without revenue (0 = not reported) are not used to compute one", () => {
   const rows = [FY, row("Q", "2022-03-31", 0, 203), row("Q", "2022-06-30", 0, 237), row("Q", "2022-09-30", 0, 281)];
   assert.equal(deriveMissingQuarters(rows).length, 0);
+});
+
+test("stored third-source quarters that do not add up to their year are dropped, filed ones kept", () => {
+  const av = (end: string, revenue: number, netIncome: number): PeriodRow => ({ ...row("Q", end, revenue, netIncome), trust: "single", source: "alphavantage" });
+  const bad = [FY, av("2022-03-31", 491, 180), av("2022-06-30", 534, 210), av("2022-09-30", 613, 250), row("Q", "2022-12-31", 626, 296)];
+  assert.deepEqual(
+    backfillQuartersFailingYears(bad).map((q) => q.end),
+    ["2022-03-31", "2022-06-30", "2022-09-30"],
+  );
+  const good = [FY, av("2022-03-31", 491, 203), av("2022-06-30", 534, 237), av("2022-09-30", 613, 281), row("Q", "2022-12-31", 626, 296)];
+  assert.deepEqual(backfillQuartersFailingYears(good), []);
 });

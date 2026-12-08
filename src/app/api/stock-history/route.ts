@@ -52,7 +52,7 @@ export async function GET(request: Request) {
         cashFlowQuarterly: bundle.cashFlowQuarterly,
         balanceSheetQuarterly: bundle.balanceSheetQuarterly,
       },
-      { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } },
+      { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } },
     );
   } catch {
     return Response.json({ error: "History unavailable" }, { status: 503 });

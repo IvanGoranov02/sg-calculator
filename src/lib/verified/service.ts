@@ -43,6 +43,7 @@ import {
   alphaVantageBlocked,
   alphaVantageKey,
   alphaVantagePeriods,
+  backfillQuartersFailingYears,
   fetchAlphaVantageStatements,
   loadAlphaVantageKey,
 } from "@/lib/verified/alphaVantage";
@@ -234,6 +235,13 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
       if (add.upserts.length || add.deletes.length) await writePeriods(symbol, add);
       rows = applyStoreChanges(rows, add);
     }
+  }
+  // Third-source quarters that do not add up to their stored fiscal year go.
+  const inconsistent = backfillQuartersFailingYears(rows);
+  if (inconsistent.length) {
+    const drop = { upserts: [], deletes: inconsistent };
+    await writePeriods(symbol, drop);
+    rows = applyStoreChanges(rows, drop);
   }
   // A quarter no source has, between filed ones: the fiscal year minus its other three.
   const computed = deriveMissingQuarters(rows).map(

@@ -394,3 +394,27 @@ export function acceptBackfill(
   }
   return { rows, reason: null, overlap, notes };
 }
+
+/**
+ * Stored quarters from this source in fiscal years they do not add up to (revenue or net
+ * income off the stored year). Taken under earlier, looser rules; they go, and a single
+ * missing quarter is then computed from the year. Filed quarters are never touched.
+ */
+export function backfillQuartersFailingYears(rows: PeriodRow[]): { kind: "Q"; end: string }[] {
+  const quarters = rows.filter((r) => r.kind === "Q" && !r.data.prelim && !r.data.derived);
+  const out: { kind: "Q"; end: string }[] = [];
+  for (const fy of rows.filter((r) => r.kind === "A")) {
+    const inYear = quarters.filter((q) => {
+      const d = dayGap(fy.end, q.end);
+      return d >= -10 && d < 355;
+    });
+    const mine = inYear.filter((q) => q.source === "alphavantage");
+    if (inYear.length !== 4 || mine.length === 0) continue;
+    const rev = inYear.reduce((a, q) => a + q.data.inc.revenue, 0);
+    const ni = inYear.reduce((a, q) => a + q.data.inc.netIncome, 0);
+    const okRev = fy.data.inc.revenue === 0 || near(rev, fy.data.inc.revenue, SUM_TOLERANCE);
+    const okNi = fy.data.inc.netIncome === 0 || near(ni, fy.data.inc.netIncome, SUM_TOLERANCE * 2);
+    if (!okRev || !okNi) for (const q of mine) out.push({ kind: "Q", end: q.end });
+  }
+  return out;
+}
