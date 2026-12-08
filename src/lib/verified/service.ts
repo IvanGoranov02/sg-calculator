@@ -37,7 +37,13 @@ import { UNIVERSE, isInUniverse } from "@/lib/verified/universe";
 import { buildStatementsFromFacts } from "@/lib/verified/verify";
 import { yahooFinance } from "@/lib/yahooFinanceClient";
 import { fetchYahooFundamentalsPayload } from "@/lib/yahooFundamentalsMerge";
-import { acceptBackfill, alphaVantageKey, alphaVantagePeriods, fetchAlphaVantageStatements } from "@/lib/verified/alphaVantage";
+import {
+  acceptBackfill,
+  alphaVantageKey,
+  alphaVantagePeriods,
+  fetchAlphaVantageStatements,
+  loadAlphaVantageKey,
+} from "@/lib/verified/alphaVantage";
 
 /**
  * Bump when the way periods are built changes (normalizer fix, new stored lines). Companies
@@ -163,7 +169,12 @@ export function companyStatus(rows: PeriodRow[], fresh: Pick<FreshCompany, "issu
  */
 export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }): Promise<BuildOutcome> {
   const symbol = symbolRaw.trim().toUpperCase();
-  const [fresh, existing, prev] = await Promise.all([fetchFreshCompany(symbol), readPeriods(symbol), readCompany(symbol)]);
+  const [fresh, existing, prev] = await Promise.all([
+    fetchFreshCompany(symbol),
+    readPeriods(symbol),
+    readCompany(symbol),
+    loadAlphaVantageKey(),
+  ]);
   const now = Date.now();
   if (fresh.rows.length === 0 && existing.length > 0) {
     // Sources did not answer; what is stored stays as it is.
@@ -390,7 +401,7 @@ export async function loadFromStore(
     else void safe();
   };
 
-  let [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol)]);
+  let [company, rows] = await Promise.all([readCompany(symbol), readPeriods(symbol), loadAlphaVantageKey()]);
   if (!company) {
     // Not in the universe: the caller stores it after the regular pipeline has shown that
     // the symbol is real (see ensureStored), so typos never reach the database.
@@ -489,7 +500,7 @@ export function pickQueue(
  */
 export async function runQueue(budgetMs: number): Promise<QueueRun> {
   const started = Date.now();
-  const companies = await listCompanies();
+  const [companies] = await Promise.all([listCompanies(), loadAlphaVantageKey()]);
   const known = new Set(companies.map((c) => c.symbol));
   const queue = pickQueue(companies);
   const processed: QueueRun["processed"] = [];

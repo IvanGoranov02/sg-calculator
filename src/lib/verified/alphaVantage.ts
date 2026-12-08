@@ -4,23 +4,69 @@
  * 20-F (TSM, ASML, BABA, …) send the SEC no quarterly statements, and Yahoo keeps only about
  * five quarters, so without this their quarterly charts start a year ago.
  *
- * Optional: does nothing unless ALPHA_VANTAGE_API_KEY is set (free key, 25 requests a day;
+ * Optional: does nothing without a key, set in the admin panel or as ALPHA_VANTAGE_API_KEY (free key, 25 requests a day;
  * one company costs 3). Quarters are only taken when they agree with what the store already
  * has (see `acceptBackfill`), and stored ones are permanent, so each company is asked once.
  */
 
+import { readSecretSetting, SETTING_ALPHA_VANTAGE_KEY } from "@/lib/appSettings";
 import { crossCheck, findSamePeriod, type PeriodRow, type SourcePeriod } from "@/lib/verified/periods";
 
 const BASE = "https://www.alphavantage.co/query";
+let blockedUntil = 0;
 const TIMEOUT_MS = 15_000;
 /** Quarters kept from the source: the page shows 20; a few more give the year-over-year lines. */
 const MAX_QUARTERS = 28;
 const DAY_MS = 86_400_000;
 const SUM_TOLERANCE = 0.02;
 
+/** Key saved in the admin panel, as last read by `loadAlphaVantageKey`. */
+let savedKey: string | null = null;
+
+function envKey(): string | null {
+  return process.env.ALPHA_VANTAGE_API_KEY?.trim() || null;
+}
+
+/** The key in use: the hosting setting wins over the one saved in the admin panel. */
 export function alphaVantageKey(): string | null {
-  const k = process.env.ALPHA_VANTAGE_API_KEY?.trim();
-  return k || null;
+  return envKey() ?? savedKey;
+}
+
+/** Reads the admin-panel key (cached for a few minutes); call before `alphaVantageKey`. */
+export async function loadAlphaVantageKey(): Promise<string | null> {
+  if (envKey()) return envKey();
+  savedKey = await readSecretSetting(SETTING_ALPHA_VANTAGE_KEY).catch(() => savedKey);
+  return savedKey;
+}
+
+/** Where the key in use comes from, for the admin panel. */
+export function alphaVantageKeySource(): "env" | "saved" | null {
+  return envKey() ? "env" : savedKey ? "saved" : null;
+}
+
+/** One request with the key to tell a typo from a working key; uses one of the day's requests. */
+export async function checkAlphaVantageKey(key: string): Promise<{ ok: boolean; message: string | null }> {
+  try {
+    const res = await fetch(`${BASE}?function=GLOBAL_QUOTE&symbol=IBM&apikey=${encodeURIComponent(key)}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) return { ok: false, message: `HTTP ${res.status}` };
+    const body = (await res.json()) as Record<string, unknown>;
+    if (body["Global Quote"] && typeof body["Global Quote"] === "object") return { ok: true, message: null };
+    const note = [body.Information, body.Note, body["Error Message"]].find((v) => typeof v === "string") as string | undefined;
+    // Out of today's requests still means the key itself is valid.
+    if (note && /rate limit|requests per day|call frequency/i.test(note)) return { ok: true, message: note.slice(0, 160) };
+    return { ok: false, message: note?.slice(0, 160) ?? "Unexpected answer" };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message.slice(0, 120) : "Request failed" };
+  }
+}
+
+/** After a new key is saved: forget an earlier rate-limit pause and use it at once. */
+export function setSavedAlphaVantageKey(key: string | null): void {
+  savedKey = key;
+  blockedUntil = 0;
 }
 
 type AvReport = Record<string, string | undefined>;
@@ -45,7 +91,6 @@ export function alphaVantageSymbol(symbol: string): string | null {
   return /^[A-Z]{1,5}(-[A-Z])?$/.test(s) ? s.replace("-", ".") : null;
 }
 
-let blockedUntil = 0;
 
 async function fetchFunction(fn: string, symbol: string, key: string): Promise<AvReport[] | AvFetch> {
   try {
