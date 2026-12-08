@@ -27,8 +27,11 @@ const SUM_TOLERANCE = 0.02;
 const SAME_PERIOD_DAYS = 45;
 /** Share of shared periods that must agree; restated old years may differ, units may not. */
 const MIN_AGREEMENT = 0.8;
-/** The newest shared periods must all agree. */
+/** The newest shared periods must agree on revenue and net income (a wrong unit or currency shows there). */
 const NEWEST_MUST_AGREE = 2;
+/** Per-second limit hit (another server asked at the same moment): wait and ask again. */
+const BURST_RETRIES = 3;
+const BURST_WAIT_MS = 3_000;
 
 /** Key saved in the admin panel, as last read by `loadAlphaVantageKey`. */
 let savedKey: string | null = null;
@@ -137,6 +140,8 @@ async function fetchFunction(fn: string, symbol: string, key: string): Promise<A
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const isBurst = (message: string) => /per second|spreading out|burst/i.test(message) && !/per day|daily/i.test(message);
+
 /** One company at a time on this server: two at once would trip the per-second limit. */
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -156,7 +161,11 @@ async function fetchStatementsNow(symbolRaw: string): Promise<AvFetch> {
   const out: AvLists[] = [];
   for (const fn of ["INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"]) {
     if (out.length) await pause(1_500);
-    const r = await fetchFunction(fn, symbol, key);
+    let r = await fetchFunction(fn, symbol, key);
+    for (let retry = 0; retry < BURST_RETRIES && "ok" in r && !r.ok && isBurst(r.message); retry++) {
+      await pause(BURST_WAIT_MS * (retry + 1));
+      r = await fetchFunction(fn, symbol, key);
+    }
     if ("ok" in r) {
       if (!r.ok && r.reason === "rate_limited") {
         // Out of the day's requests: pause every server, not only this one. A burst warning only pauses briefly.
@@ -286,7 +295,7 @@ export function acceptBackfill(
   const knownOf = (kind: "A" | "Q") => known.filter((r) => r.kind === kind && !r.data.prelim);
   const knownQ = knownOf("Q");
   const knownA = knownOf("A");
-  const shared: { end: string; ok: boolean; epsOk: boolean }[] = [];
+  const shared: { end: string; ok: boolean; core: boolean; why: string | null; epsOk: boolean }[] = [];
   const fresh: SourcePeriod[] = [];
   for (const p of source.periods) {
     const list = p.kind === "A" ? knownA : knownQ;
@@ -300,13 +309,24 @@ export function acceptBackfill(
     if (check.compared === 0) continue;
     const e = same.data.inc.dilutedEps;
     const mine = p.data.inc.dilutedEps;
-    shared.push({ end: same.end, ok: check.mismatches.length === 0, epsOk: e != null && mine != null && near(e, mine, 0.05) });
+    shared.push({
+      end: same.end,
+      ok: check.mismatches.length === 0,
+      core: !check.mismatches.some((m) => m.startsWith("revenue") || m.startsWith("net income")),
+      why: check.mismatches[0] ?? null,
+      epsOk: e != null && mine != null && near(e, mine, 0.05),
+    });
   }
   const overlap = shared.filter((x) => x.ok).length;
   if (shared.length === 0) return none("no period to compare with");
   const newest = [...shared].sort((a, b) => b.end.localeCompare(a.end)).slice(0, NEWEST_MUST_AGREE);
-  if (newest.some((x) => !x.ok) || overlap / shared.length < MIN_AGREEMENT) {
-    return none(`disagrees with stored data on ${shared.length - overlap} of ${shared.length} shared periods`, overlap);
+  if (newest.some((x) => !x.core) || overlap / shared.length < MIN_AGREEMENT) {
+    const examples = shared
+      .filter((x) => !x.ok)
+      .slice(-3)
+      .map((x) => `${x.end} ${x.why}`)
+      .join("; ");
+    return none(`disagrees with stored data on ${shared.length - overlap} of ${shared.length} shared periods (${examples})`, overlap);
   }
   if (shared.some((x) => !x.epsOk)) {
     // Share counts mean different things across sources (ADR vs ordinary shares): keep the

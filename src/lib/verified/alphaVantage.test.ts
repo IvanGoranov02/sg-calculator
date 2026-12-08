@@ -150,7 +150,7 @@ test("queue asks every company once for older history, a few per run, short hist
       [
         { ...base, symbol: "AAPL", full: true, issues: [] },
         { ...base, symbol: "TSM", full: false, periods: 5, issues: [{ code: "backfill_done", message: "" }] },
-        { ...base, symbol: "BABA", full: false, issues: [{ code: "history_none", message: "" }] },
+        { ...base, symbol: "BABA", full: false, issues: [{ code: "history_none2", message: "" }] },
         { ...base, symbol: "ASML", full: false, issues: [{ code: "history_wait", message: "" }] },
         { ...base, symbol: "JPM", full: true, profile: "bank" as const, issues: [] },
       ],
@@ -164,4 +164,15 @@ test("queue asks every company once for older history, a few per run, short hist
     if (prev === undefined) delete process.env.ALPHA_VANTAGE_API_KEY;
     else process.env.ALPHA_VANTAGE_API_KEY = prev;
   }
+});
+
+test("newest periods only need revenue and net income to agree; other lines count in the overall share", () => {
+  const known = ENDS.slice(4).map((e, k) => q(e, k + 4));
+  // Newest stored quarter: total assets differ (another source's balance sheet), statements agree.
+  known[3] = { ...known[3]!, data: { ...known[3]!.data, bs: { totalAssets: 1300 } as PeriodRow["data"]["bs"] } };
+  const many = [...known, ...ENDS.slice(0, 4).map((e, k) => q(e, k))].sort((a, b) => a.end.localeCompare(b.end));
+  // 7 of 8 shared agree: accepted; nothing new to add, but no refusal over the newest quarter.
+  const res = acceptBackfill(alphaVantagePeriods(av()), many, "TWD");
+  assert.equal(res.reason, "nothing new");
+  assert.equal(res.overlap, 7);
 });

@@ -266,7 +266,8 @@ export async function buildCompany(symbolRaw: string, opts?: { force?: boolean }
 
 // "history_*" replaced "backfill_*" (quarters of short histories only): those are asked again.
 const BACKFILL_DONE = "history_done";
-const BACKFILL_NONE = "history_none";
+// "history_none" was given under stricter rules (every newest line had to match): asked again.
+const BACKFILL_NONE = "history_none2";
 const BACKFILL_WAIT = "history_wait";
 const HISTORY_CODES = new Set([BACKFILL_DONE, BACKFILL_NONE, BACKFILL_WAIT]);
 /** Companies asked for older history per queue run: the free plan serves about 8 a day. */
