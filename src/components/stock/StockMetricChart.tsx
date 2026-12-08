@@ -75,7 +75,12 @@ function signed(n: number, body: string): string {
   return `${n > 0 ? "+" : n < 0 ? "−" : ""}${body}`;
 }
 
-export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
+/** What the price chart needs: the stock page passes its whole bundle, the quick window a slimmer one. */
+export type PriceChartData = Pick<StockAnalysisBundle, "historical" | "intraday" | "quote" | "eurPerUsd"> & {
+  investor?: { currency?: string | null } | null;
+};
+
+export function StockMetricChart({ data }: { data: PriceChartData }) {
   const { locale } = useI18n();
   const c = TEXT[locale === "bg" ? "bg" : "en"];
   const { displayCurrency } = usePreferences();
@@ -88,18 +93,32 @@ export function StockMetricChart({ data }: { data: StockAnalysisBundle }) {
   const [anchorX, setAnchorX] = useState<number | null>(null);
 
   const rate = data.eurPerUsd;
-  const eur = displayCurrency === "eur" && rate != null && Number.isFinite(rate) && rate > 0;
-  const money = useCallback((usd: number) => (eur ? formatCurrencyEur(usd * rate!) : formatCurrency(usd)), [eur, rate]);
+  // Prices of a non-US listing (ASML.AS, M4I.DE, VOD.L) are already in their own currency: shown as
+  // they are, never run through the USD→EUR switch. London prices are pence.
+  const listing = (data.investor?.currency ?? "USD").trim() || "USD";
+  // Yahoo bars for London stay in pence even where the bundle already relabelled the currency "GBP".
+  const pence = /^GB[PXp]$/i.test(listing);
+  const native = listing.toUpperCase() !== "USD";
+  const eur = !native && displayCurrency === "eur" && rate != null && Number.isFinite(rate) && rate > 0;
+  const money = useCallback(
+    (v: number) => (native ? formatCurrency(v, pence ? "GBp" : listing) : eur ? formatCurrencyEur(v * rate!) : formatCurrency(v)),
+    [native, pence, listing, eur, rate],
+  );
   const axisMoney = useCallback(
-    (usd: number) => {
-      const v = eur ? usd * rate! : usd;
-      return new Intl.NumberFormat(locale === "bg" ? "bg-BG" : "en-US", {
-        style: "currency",
-        currency: eur ? "EUR" : "USD",
-        maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2,
-      }).format(v);
+    (raw: number) => {
+      const v = native ? (pence ? raw / 100 : raw) : eur ? raw * rate! : raw;
+      const code = native ? (pence ? "GBP" : listing.toUpperCase()) : eur ? "EUR" : "USD";
+      try {
+        return new Intl.NumberFormat(locale === "bg" ? "bg-BG" : "en-US", {
+          style: "currency",
+          currency: code,
+          maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2,
+        }).format(v);
+      } catch {
+        return v.toFixed(Math.abs(v) >= 100 ? 0 : 2);
+      }
     },
-    [eur, rate, locale],
+    [native, pence, listing, eur, rate, locale],
   );
 
   const intraday = range === "1d" && Boolean(data.intraday?.length);

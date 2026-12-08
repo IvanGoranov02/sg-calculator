@@ -130,6 +130,8 @@ const FEATURE_NAMES: Record<string, { en: string; bg: string }> = {
   "fundamentals.freq": { en: "Charts: annual / quarterly", bg: "Графики: годишно / тримесечно" },
   "fundamentals.range": { en: "Charts: time range", bg: "Графики: период" },
   "segments.toggle": { en: "Business lines: switched a line", bg: "Бизнеси: включване/изключване" },
+  "quickview.open": { en: "Quick view: opened a stock", bg: "Бърз преглед: отворена акция" },
+  "quickview.full": { en: "Quick view: opened full analysis", bg: "Бърз преглед: към пълния анализ" },
   "stock.refresh": { en: "Stock: refresh data", bg: "Акция: обнови данните" },
   "currency.switch": { en: "Switched USD / EUR", bg: "Смяна USD / EUR" },
   "language.switch": { en: "Switched language", bg: "Смяна на език" },

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { SIDEBAR_OPEN_WIDTH, SIDEBAR_RAIL_WIDTH, Sidebar } from "@/components/layout/Sidebar";
 import { TopHeader } from "@/components/layout/TopHeader";
+import { StockQuickViewProvider } from "@/components/stock/StockQuickView";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 
 const SIDEBAR_PINNED_KEY = "sg-sidebar-pinned-v3";
@@ -73,6 +74,7 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
   const open = pinned || hovered;
 
   return (
+    <StockQuickViewProvider>
     <div className="flex min-h-dvh bg-background">
       {/* Desktop: the rail keeps its width in the layout; hovering opens the sidebar over the page
           instead of pushing it, so charts are not re-laid-out on every animation frame. Pinned
@@ -130,5 +132,6 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
 
       <MobileTabBar onMore={() => setMobileNavOpen(true)} />
     </div>
+    </StockQuickViewProvider>
   );
 }
