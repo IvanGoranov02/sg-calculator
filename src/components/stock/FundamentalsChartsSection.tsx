@@ -554,6 +554,14 @@ export function FundamentalsChartsSection({ data, symbol }: FundamentalsChartsSe
         </div>
       </div>
 
+      {freq === "quarterly" && !empty && baseRows.length < 8 ? (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          {locale === "bg"
+            ? `Има само ${baseRows.length} тримесечия за тази компания (чуждестранните компании отчитат подробно само веднъж годишно). Годишният изглед показва повече години.`
+            : `Only ${baseRows.length} quarters are available for this company (foreign companies report in detail only once a year). The annual view goes further back.`}
+        </p>
+      ) : null}
+
       {empty ? (
         <p className="text-sm text-muted-foreground">{t("chartsFund.noRows")}</p>
       ) : isBank ? (

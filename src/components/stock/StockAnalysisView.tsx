@@ -115,9 +115,14 @@ export function StockAnalysisView({
   }
 
   const { quote, eurPerUsd } = bundle;
+  // Foreign companies (20-F filers) have only the last few quarters in any free source; their
+  // annual history is deep, so the page opens on years instead of a mostly empty quarterly view.
+  const quarterCount = new Set(bundle.incomeQuarterly.filter((r) => r.revenue || r.netIncome).map((r) => r.date.slice(0, 7))).size;
+  const yearCount = bundle.income.filter((r) => r.revenue || r.netIncome).length;
+  const initialFreq = quarterCount < 8 && yearCount >= 3 ? "annual" : "quarterly";
 
   return (
-    <StockAnalysisPeriodProvider key={symbol}>
+    <StockAnalysisPeriodProvider key={symbol} initialFreq={initialFreq}>
       <div className="mx-auto flex min-w-0 max-w-[1800px] flex-col gap-8">
         {loading && loadProgress ? (
           <div className="rounded-xl border border-emerald-500/20 bg-card p-4 shadow-inner shadow-sm">

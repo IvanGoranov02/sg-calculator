@@ -1,9 +1,17 @@
 import { Prisma } from "@prisma/client";
 
 import { auth } from "@/auth";
-import { buildPortfolioDividendsPayload, symbolsNeedingExDividendHistory } from "@/lib/portfolioDividends";
+import {
+  buildPortfolioDividendsPayload,
+  growthPillsFromCachePayload,
+  symbolsNeedingExDividendHistory,
+} from "@/lib/portfolioDividends";
 import { fetchPortfolioFxRates } from "@/lib/portfolioFxServer";
-import { fetchExDividendDateHistory, fetchPortfolioQuotesForHoldings } from "@/lib/portfolioMarketData";
+import {
+  fetchDividendGrowthFromHistory,
+  fetchExDividendDateHistory,
+  fetchPortfolioQuotesForHoldings,
+} from "@/lib/portfolioMarketData";
 import { isPortfolioEncryptionConfigured } from "@/lib/portfolioEncryption";
 import { prisma } from "@/lib/prisma";
 import { isPrismaInfrastructureError, prismaErrorToHttp } from "@/lib/prismaHttpError";
@@ -116,8 +124,24 @@ export async function GET(request: Request) {
 
     const today = new Date().toISOString().slice(0, 10);
     const historySymbols = symbolsNeedingExDividendHistory(quotes, today);
-    const exDividendHistory =
-      historySymbols.length > 0 ? await fetchExDividendDateHistory(historySymbols) : {};
+    // Stocks no one has opened have no cached dividend history: read growth from Yahoo's payments
+    // so every user sees it, not only those whose stocks happen to be cached.
+    const growthSymbols = [
+      ...new Set(
+        holdings.flatMap((h) => {
+          const q = quotes[h.symbolYahoo];
+          const resolved = q?.resolvedYahooSymbol ?? h.symbolYahoo;
+          const cached =
+            growthPillsFromCachePayload(cacheBySymbol[resolved]) ?? growthPillsFromCachePayload(cacheBySymbol[h.symbolYahoo]);
+          const pays = (q?.dividendRate ?? 0) > 0 || (q?.dividendYield ?? 0) > 0;
+          return !cached && pays ? [resolved] : [];
+        }),
+      ),
+    ];
+    const [exDividendHistory, dividendGrowth] = await Promise.all([
+      historySymbols.length > 0 ? fetchExDividendDateHistory(historySymbols) : Promise.resolve({}),
+      growthSymbols.length > 0 ? fetchDividendGrowthFromHistory(growthSymbols) : Promise.resolve({}),
+    ]);
 
     const payload = buildPortfolioDividendsPayload({
       holdings,
@@ -128,6 +152,7 @@ export async function GET(request: Request) {
       cacheBySymbol,
       trading212: t212Meta,
       exDividendHistory,
+      dividendGrowth,
       today,
     });
 

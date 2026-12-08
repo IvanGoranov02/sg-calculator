@@ -18,7 +18,8 @@ import {
   shouldPreferBrokerPrice,
 } from "@/lib/portfolioQuoteResolve";
 import { extractDividendPayDate, extractExDividendDate } from "@/lib/calendarEvents";
-import { exDividendDatesFromYahooChart, resolveUpcomingDividendCurrency } from "@/lib/portfolioDividends";
+import { exDividendDatesFromYahooChart, growthPillsFromDividendEvents, resolveUpcomingDividendCurrency } from "@/lib/portfolioDividends";
+import type { GrowthPills } from "@/lib/growthPills";
 import {
   parseT212Ticker,
   t212QuoteCurrency,
@@ -551,6 +552,33 @@ async function enrichTrailingDividends(rows: Record<string, PortfolioQuoteRow | 
       if (timer) clearTimeout(timer);
     }
   }));
+}
+
+/** Dividend-per-share growth from four years of Yahoo payment history, keyed by symbol. */
+export async function fetchDividendGrowthFromHistory(symbols: string[]): Promise<Record<string, GrowthPills | null>> {
+  const unique = [...new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean))];
+  const out: Record<string, GrowthPills | null> = {};
+  const now = new Date();
+  await Promise.all(
+    unique.map(async (sym) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const period1 = new Date(now.getTime() - (4 * 365 + 150) * 86_400_000);
+        const chart = await Promise.race([
+          yahooFinance.chart(sym, { period1, period2: now, interval: "1mo", return: "array", events: "div" }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Dividend history timeout")), 8000);
+          }),
+        ]);
+        out[sym] = growthPillsFromDividendEvents(chart, now);
+      } catch {
+        out[sym] = null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }),
+  );
+  return out;
 }
 
 /** Past ex-dividend dates (Yahoo chart events) keyed by symbol. Empty when Yahoo has none. */

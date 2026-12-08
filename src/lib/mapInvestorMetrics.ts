@@ -1,3 +1,4 @@
+import { quoteCurrencyMajor } from "@/lib/portfolioFx";
 import type { InvestorMetrics } from "@/lib/stockAnalysisTypes";
 
 function num(v: unknown): number | null {
@@ -19,6 +20,47 @@ function pick(
   };
 }
 
+/** Plausible yearly dividend yield (decimal); anything above this is a data error, not a dividend. */
+const MAX_SANE_YIELD = 0.25;
+
+/**
+ * Dividend yield as a decimal, from sources that share the price's currency first.
+ *
+ * Yahoo's `trailingAnnualDividendYield` / `trailingAnnualDividendRate` can be in the home-market
+ * currency for ADRs (TSM: Taiwan dollars over a USD price → ~7% instead of ~1%). The forward
+ * `dividendRate` and `summaryDetail.dividendYield` are in the listing currency, so they come first.
+ * `quote.dividendYield` is in percent (1.1 = 1.1%), unlike the other decimal fields.
+ */
+export function pickDividendYield(
+  rawQuote: Record<string, unknown>,
+  sd: Record<string, unknown> | null,
+): number | null {
+  const price = num(rawQuote.regularMarketPrice) ?? num(sd?.previousClose) ?? num(sd?.regularMarketPreviousClose);
+  const forwardRate = num(sd?.dividendRate) ?? num(rawQuote.dividendRate);
+  // London prices are in pence while the rate is usually pounds; take whichever reading is a plausible yield.
+  const { minorPerMajor } = quoteCurrencyMajor(typeof rawQuote.currency === "string" ? rawQuote.currency : null);
+  const plausible = (y: number) => y >= 0.002 && y <= MAX_SANE_YIELD;
+  let fromRate: number | null = null;
+  if (price != null && price > 0 && forwardRate != null && forwardRate > 0) {
+    const asMajor = forwardRate / (price / minorPerMajor);
+    const asSame = forwardRate / price;
+    fromRate = minorPerMajor > 1 ? (plausible(asMajor) ? asMajor : plausible(asSame) ? asSame : null) : asSame;
+  }
+  const quotePct = num(rawQuote.dividendYield);
+  const candidates = [
+    num(sd?.dividendYield),
+    fromRate,
+    quotePct != null ? quotePct / 100 : null,
+    num(sd?.trailingAnnualDividendYield),
+    num(rawQuote.trailingAnnualDividendYield),
+  ];
+  for (const y of candidates) {
+    if (y != null && y > 0 && y <= MAX_SANE_YIELD) return y;
+  }
+  // Some payers have no forward figure; zero means "does not pay".
+  return candidates.some((y) => y === 0) ? 0 : null;
+}
+
 /**
  * Merge Yahoo `quote` (single-symbol) with `quoteSummary` modules:
  * financialData, defaultKeyStatistics, summaryDetail.
@@ -33,11 +75,7 @@ export function mapInvestorMetrics(
 
   const p = pick(rawQuote, sd, dks, fd);
 
-  const dividendYield =
-    p("trailingAnnualDividendYield") ??
-    p("dividendYield") ??
-    num(sd?.dividendYield) ??
-    num(rawQuote.trailingAnnualDividendYield);
+  const dividendYield = pickDividendYield(rawQuote, sd);
 
   const payout = p("payoutRatio") ?? num(sd?.payoutRatio);
 

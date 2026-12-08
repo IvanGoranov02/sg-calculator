@@ -794,6 +794,53 @@ function resolveYahooFromT212Ticker(ticker: string, holdings: HoldingRow[]): str
   return candidates[0] ?? null;
 }
 
+/**
+ * Dividend-per-share growth from the raw payment history (Yahoo chart events), for stocks nobody
+ * has opened yet. Trailing-12-month sums at now, 1, 2 and 3 years back; 1Y is the plain change,
+ * 2Y and 3Y are yearly averages, the same as the pills built from the stock-page cache.
+ */
+export function growthPillsFromDividendEvents(chartResult: unknown, now: Date): GrowthPills | null {
+  if (!chartResult || typeof chartResult !== "object") return null;
+  const ev = (chartResult as { events?: { dividends?: unknown } }).events?.dividends;
+  if (ev == null) return null;
+  const raw = Array.isArray(ev) ? ev : Object.values(ev as Record<string, unknown>);
+  const payments: { t: number; amount: number }[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as { date?: unknown; amount?: unknown };
+    const amount = typeof row.amount === "number" ? row.amount : Number(row.amount);
+    const iso = chartEventIsoDate(row.date);
+    if (!iso || !Number.isFinite(amount) || amount <= 0) continue;
+    payments.push({ t: Date.parse(`${iso}T12:00:00Z`), amount });
+  }
+  if (payments.length === 0) return null;
+  const DAY = 86_400_000;
+  const earliest = Math.min(...payments.map((p) => p.t));
+  const latest = Math.max(...payments.map((p) => p.t));
+  // A payer that stopped paying over a year ago has no current dividend to grow.
+  if (now.getTime() - latest > 400 * DAY) return null;
+  // Windows end at the latest payment (plus a few weeks of slack for dates that drift), so each
+  // holds the same number of payments; ending at "today" could catch 5 quarterly payments in one
+  // year and 4 in the other, turning a 5% raise into 30%.
+  const ttm = (yearsBack: number): number | null => {
+    const to = latest - yearsBack * 365 * DAY + 20 * DAY;
+    const from = to - 365 * DAY;
+    // A window counts only when the history reaches back to its start (no half-empty first year).
+    if (earliest > from + 45 * DAY) return null;
+    const sum = payments.filter((p) => p.t > from && p.t <= to).reduce((a, p) => a + p.amount, 0);
+    return sum > 0 ? sum : null;
+  };
+  const now0 = ttm(0);
+  if (now0 == null) return null;
+  const growth = (years: number) => {
+    const then = ttm(years);
+    if (then == null) return null;
+    return years === 1 ? ((now0 - then) / then) * 100 : (Math.pow(now0 / then, 1 / years) - 1) * 100;
+  };
+  const pills = { oneYear: growth(1), twoYear: growth(2), threeYear: growth(3) };
+  return pills.oneYear != null || pills.twoYear != null || pills.threeYear != null ? pills : null;
+}
+
 export function growthPillsFromCachePayload(payload: unknown): GrowthPills | null {
   const bundle = payloadToEditableBundle(payload);
   if (!bundle?.dividendQuarterly?.length) return null;
@@ -1079,7 +1126,11 @@ function computeHoldingMetrics(
     price: priceInHolding,
     cost,
     mv,
-    dividendYield: q?.dividendYield ?? null,
+    // Same per-share dividend and price as the neighbouring columns, so the three always agree.
+    dividendYield:
+      dividendPerShare != null && priceInHolding != null && priceInHolding > 0 && dividendPerShare > 0
+        ? dividendPerShare / priceInHolding
+        : (q?.dividendYield ?? null),
     dividendPerShare,
     yieldOnCost,
     estAnnualIncome: estAnnual,
@@ -1103,6 +1154,8 @@ export function buildPortfolioDividendsPayload(input: {
   };
   /** Past ex-dates for listings whose Yahoo calendar date has already passed. */
   exDividendHistory?: Record<string, string[]>;
+  /** Growth from the payment history, used when the stock page has not been cached. */
+  dividendGrowth?: Record<string, GrowthPills | null>;
   today?: string;
 }): PortfolioDividendsPayload {
   const metrics = input.holdings.map((h) => computeHoldingMetrics(h, input.quotes, input.fx));
@@ -1125,7 +1178,10 @@ export function buildPortfolioDividendsPayload(input: {
       estAnnualIncome: m.estAnnualIncome,
       growthPills:
         growthPillsFromCachePayload(input.cacheBySymbol[m.resolvedSymbol]) ??
-        growthPillsFromCachePayload(input.cacheBySymbol[m.symbol]),
+        growthPillsFromCachePayload(input.cacheBySymbol[m.symbol]) ??
+        input.dividendGrowth?.[m.resolvedSymbol] ??
+        input.dividendGrowth?.[m.symbol] ??
+        null,
     }))
     .sort((a, b) => (b.estAnnualIncome ?? -1) - (a.estAnnualIncome ?? -1));
 

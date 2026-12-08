@@ -40,11 +40,14 @@ const StockAnalysisPeriodContext = createContext<PeriodContextValue | null>(null
 
 export function StockAnalysisPeriodProvider({
   children,
+  initialFreq = "quarterly",
 }: {
   children: ReactNode;
+  /** Annual for companies with only a few quarters on record (foreign filers), so the first view is not mostly empty. */
+  initialFreq?: FundamentalsFreq;
 }) {
   const [timeRange, setTimeRange] = useState<ChartTimeRange>("5y");
-  const [freq, setFreq] = useState<FundamentalsFreq>("quarterly");
+  const [freq, setFreq] = useState<FundamentalsFreq>(initialFreq);
   const [customFromYear, setCustomFromYear] = useState<number | null>(null);
   const [customToYear, setCustomToYear] = useState<number | null>(null);
 
