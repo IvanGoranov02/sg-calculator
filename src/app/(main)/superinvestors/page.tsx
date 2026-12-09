@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { SuperInvestorsList, type InvestorCard, type ListData, type Move } from "@/components/superinvestors/SuperInvestorsList";
-import { SUPER_INVESTORS } from "@/lib/superinvestors/investors";
+import { FOLLOWED_SLUGS, SUPER_INVESTORS } from "@/lib/superinvestors/investors";
 import { tradedShares, tradedValue, type Change } from "@/lib/superinvestors/portfolio";
 import { readLatestAll, readTickers, readValueHistory, type LatestRow, type TickerInfo, type ValuePoint } from "@/lib/superinvestors/store";
 
@@ -31,7 +31,8 @@ export default async function SuperInvestorsPage() {
     readLatestAll().catch(() => null as LatestRow[] | null),
     readValueHistory().catch(() => [] as ValuePoint[]),
   ]);
-  const rows = latest ?? [];
+  // Only investors still followed (quarters of removed ones are dropped on the next collection run).
+  const rows = (latest ?? []).filter((l) => FOLLOWED_SLUGS.has(l.slug));
 
   // Biggest trades of each investor's newest quarter (splits are not trades; options are left out).
   const moves = rows.flatMap((l) =>

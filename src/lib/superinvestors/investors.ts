@@ -154,16 +154,19 @@ export const SUPER_INVESTORS: SuperInvestor[] = [
     },
   },
   {
-    slug: "michael-burry",
-    person: "Michael Burry",
-    firm: "Scion Asset Management",
-    ciks: ["1649339"],
+    slug: "dev-kantesaria",
+    person: "Dev Kantesaria",
+    firm: "Valley Forge Capital Management",
+    ciks: ["1697868"],
     style: {
-      en: "Contrarian · deep value",
-      bg: "Контрариан · дълбока стойност",
+      en: "Quality compounders · concentrated",
+      bg: "Качествени компании · концентриран",
     },
   },
 ];
+
+/** Slugs of the followed investors; quarters stored for anyone else are removed on the next collection run. */
+export const FOLLOWED_SLUGS = new Set(SUPER_INVESTORS.map((i) => i.slug));
 
 export function superInvestorBySlug(slug: string): SuperInvestor | null {
   return SUPER_INVESTORS.find((i) => i.slug === slug) ?? null;

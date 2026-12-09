@@ -164,6 +164,20 @@ export async function writePortfolio(slug: string, periods: PortfolioPeriod[]): 
   ]);
 }
 
+/**
+ * Drops the quarters and collection state of investors no longer followed. Their filings stay
+ * stored (keyed by filer), so following them again needs no new downloads.
+ */
+export async function removeUnfollowed(slugs: string[]): Promise<number> {
+  await ensureTables();
+  if (!slugs.length) return 0;
+  const [periods] = await prisma.$transaction([
+    prisma.$executeRawUnsafe(`DELETE FROM "InvestorPeriod" WHERE NOT ("slug" = ANY($1::text[]))`, slugs),
+    prisma.$executeRawUnsafe(`DELETE FROM "InvestorState" WHERE NOT ("slug" = ANY($1::text[]))`, slugs),
+  ]);
+  return periods;
+}
+
 export async function saveState(slug: string, waiting: number, failed: number, note: string | null): Promise<void> {
   await ensureTables();
   await prisma.$executeRawUnsafe(

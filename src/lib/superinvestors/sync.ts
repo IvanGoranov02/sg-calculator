@@ -6,6 +6,7 @@ import {
   knownFilings,
   readFilings,
   readLatestAll,
+  removeUnfollowed,
   saveFiling,
   saveState,
   saveTickers,
@@ -89,6 +90,11 @@ export async function runSuperInvestorSync(budgetMs = 50_000): Promise<SyncResul
     }
     touched.add(w.inv.slug);
   }
+
+  // Investors taken off the list leave no quarters behind.
+  await removeUnfollowed(SUPER_INVESTORS.map((i) => i.slug)).catch((e: unknown) =>
+    errors.push(`cleanup: ${e instanceof Error ? e.message : String(e)}`),
+  );
 
   // Investors with stored filings but no quarters yet (a build that was cut short) are rebuilt too.
   const built = new Set((await readLatestAll().catch(() => [])).map((r) => r.slug));
