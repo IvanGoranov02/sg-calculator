@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DashboardContent } from "@/components/dashboard/DashboardContent";
 import { MarketStrip, NewsWidget, type MarketTile } from "@/components/dashboard/DashboardWidgets";
+import { privateRobots } from "@/lib/indexing";
 import { fetchMarketNews, fetchQuickQuote } from "@/lib/yahooQuickQuote";
 
-export const metadata: Metadata = { title: "Dashboard", alternates: { canonical: "/dashboard" } };
+export const metadata: Metadata = { title: "Dashboard", robots: privateRobots };
 
 export const dynamic = "force-dynamic";
 

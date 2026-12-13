@@ -26,7 +26,7 @@ The canonical site is [https://vrozex.com](https://vrozex.com). Public contact i
 
 Google Search Console: set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` to the HTML-tag token (the `content` value, or the whole meta tag). The root layout emits `<meta name="google-site-verification">` only when that value is a token. Leave it unset to emit nothing, then redeploy after changing it.
 
-Web Analytics and Speed Insights use the Next.js components in the root layout. Dashboard, watchlist, portfolio, login, and admin URLs are dropped before they are sent, and other page URLs are sent without query strings. `/robots.txt` allows public pages, disallows signed-in routes (`/dashboard`, `/watchlist`, `/portfolio`, `/login`), `/api/`, and `/admin`, and points at `https://vrozex.com/sitemap.xml`. The sitemap lists the public tools, investor profiles, and reads. `/stock` is the primary URL. `/` still opens the dashboard and is not listed, because that route only redirects.
+Web Analytics and Speed Insights use the Next.js components in the root layout. Dashboard, watchlist, portfolio, login, and admin URLs are dropped before they are sent, and other page URLs are sent without query strings. `/robots.txt` allows public pages, disallows signed-in routes (`/dashboard`, `/watchlist`, `/portfolio`, `/login`), `/api/`, and `/admin`, and points at `https://vrozex.com/sitemap.xml`. Those signed-in routes also send `noindex`. The sitemap lists the public homepage, tools, investor profiles, and reads. `/` is the public homepage (canonical `https://vrozex.com`). The app dashboard stays at `/dashboard`.
 
 ### Deploy on Vercel
 

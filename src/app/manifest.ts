@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
 
+import { PUBLIC_HOME_COPY } from "@/lib/publicHomeCopy";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "vrozex",
     short_name: "vrozex",
-    description: "Stock analysis, DCF, and watchlist.",
+    description: PUBLIC_HOME_COPY.en.description,
     start_url: "/",
     display: "standalone",
     background_color: "#0b1223",

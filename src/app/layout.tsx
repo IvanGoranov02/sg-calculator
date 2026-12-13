@@ -8,6 +8,7 @@ import { SiteContentRuntime } from "@/components/editor/SiteContentRuntime";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { PreferencesProvider } from "@/lib/preferences/PreferencesProvider";
 import { THEME_STORAGE_KEY } from "@/lib/preferences/preferences";
+import { PUBLIC_HOME_COPY } from "@/lib/publicHomeCopy";
 import { canonicalSiteOrigin, googleSiteVerification } from "@/lib/site";
 
 import "./globals.css";
@@ -24,23 +25,26 @@ const geistMono = Geist_Mono({
 
 const siteOrigin = canonicalSiteOrigin();
 const googleVerification = googleSiteVerification();
+const home = PUBLIC_HOME_COPY.en;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   title: { default: "vrozex", template: "%s · vrozex" },
-  description: "Stock analysis, DCF, and watchlist.",
+  description: home.description,
   applicationName: "vrozex",
   ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   openGraph: {
     type: "website",
     siteName: "vrozex",
-    title: "vrozex",
-    description: "Stock analysis, DCF, and watchlist.",
+    title: home.title,
+    description: home.description,
+    images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: "vrozex" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "vrozex",
-    description: "Stock analysis, DCF, and watchlist.",
+    title: home.title,
+    description: home.description,
+    images: ["/brand/og.png"],
   },
 };
 
@@ -58,6 +62,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <link rel="icon" href="/brand/icon-192.png" sizes="192x192" type="image/png" />
+        <link rel="icon" href="/brand/icon-512.png" sizes="512x512" type="image/png" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">

@@ -26,7 +26,8 @@ test("sitemap lists public pages on the canonical origin", () => {
     for (const read of SEED_READS) {
       assert.equal(paths.includes(`/reads/${read.slug}`), false, read.slug);
     }
-    for (const hidden of ["/", "/dashboard", "/watchlist", "/portfolio", "/login", "/calendar", "/stock-analysis"]) {
+    assert.equal(paths[0], "/");
+    for (const hidden of ["/dashboard", "/watchlist", "/portfolio", "/login", "/calendar", "/stock-analysis"]) {
       assert.equal(paths.includes(hidden), false, hidden);
     }
     assert.equal(paths.some((path) => path.startsWith("/admin") || path.startsWith("/api")), false);
@@ -34,6 +35,8 @@ test("sitemap lists public pages on the canonical origin", () => {
 
     const entries = publicSitemapEntries([]);
     const urls = entries.map((entry) => entry.url);
+    assert.ok(urls.includes("https://vrozex.com"));
+    assert.equal(urls.includes("https://vrozex.com/"), false);
     assert.ok(urls.includes("https://vrozex.com/stock"));
     assert.ok(urls.includes("https://vrozex.com/reads"));
     assert.ok(urls.includes("https://vrozex.com/superinvestors/warren-buffett"));
@@ -42,6 +45,8 @@ test("sitemap lists public pages on the canonical origin", () => {
     }
     assert.equal(urls.some((url) => url.includes("/dashboard") || url.includes("/watchlist") || url.includes("/portfolio") || url.includes("/login")), false);
     assert.equal(urls.some((url) => url.includes("?") || url.includes("sg-calculator")), false);
+    const home = entries.find((entry) => entry.url === "https://vrozex.com");
+    assert.equal(home?.priority, 1);
     const stock = entries.find((entry) => entry.url.endsWith("/stock"));
     assert.equal(stock?.priority, 1);
     assert.equal(stock != null && "lastModified" in stock, false);
