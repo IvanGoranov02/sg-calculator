@@ -62,6 +62,54 @@ test("public URLs keep the host and path, and drop query, hash, and ids", () => 
   );
 });
 
+test("admin read editor URLs are not tracked", () => {
+  assert.equal(isPrivateFinancialPath("/reads/new"), true);
+  assert.equal(isPrivateFinancialPath("/reads/new/"), true);
+  assert.equal(isPrivateFinancialPath("/READS/NEW"), true);
+  assert.equal(isPrivateFinancialPath("/reads/unpublished-draft/edit"), true);
+  assert.equal(isPrivateFinancialPath("/reads/Unpublished-Draft/EDIT/"), true);
+  assert.equal(isPrivateFinancialPath("/reads/newer-story"), false);
+  assert.equal(isPrivateFinancialPath("/reads/anthropic-ipo-s1"), false);
+
+  assert.equal(sanitizeTrackedUrl("https://vrozex.com/reads/new?callbackUrl=/dashboard"), null);
+  assert.equal(sanitizeTrackedUrl("https://vrozex.com/reads/secret-draft/edit"), null);
+  assert.equal(sanitizeTrackedUrl("https://vrozex.com/reads/secret-draft/edit?preview=1#top"), null);
+  assert.equal(beforeSendAnalytics({ type: "pageview", url: "https://vrozex.com/reads/new" }), null);
+  assert.equal(beforeSendAnalytics({ type: "pageview", url: "https://vrozex.com/reads/secret-draft/edit" }), null);
+  assert.equal(
+    beforeSendSpeedInsights({
+      type: "vital",
+      url: "https://vrozex.com/reads/secret-draft/edit",
+      route: "/reads/[slug]/edit",
+    }),
+    null,
+  );
+  assert.equal(
+    beforeSendSpeedInsights({
+      type: "vital",
+      url: "https://vrozex.com/reads/new",
+      route: "/reads/new",
+    }),
+    null,
+  );
+  assert.equal(
+    beforeSendSpeedInsights({
+      type: "vital",
+      url: "https://vrozex.com/reads/secret-draft",
+      route: "/reads/[slug]/edit",
+    }),
+    null,
+  );
+  assert.deepEqual(
+    beforeSendSpeedInsights({
+      type: "vital",
+      url: "https://vrozex.com/reads/anthropic-ipo-s1",
+      route: "/reads/[slug]",
+    }),
+    { type: "vital", url: "https://vrozex.com/reads/anthropic-ipo-s1", route: "/reads/[slug]" },
+  );
+});
+
 test("speed insights drops private routes and strips the measured URL", () => {
   assert.equal(
     beforeSendSpeedInsights({
