@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PortfolioClient } from "@/components/portfolio/PortfolioClient";
+import { privateRobots } from "@/lib/indexing";
 
-export const metadata: Metadata = { title: "Portfolio", alternates: { canonical: "/portfolio" } };
+export const metadata: Metadata = { title: "Portfolio", robots: privateRobots };
 
 export default function PortfolioPage() {
   return (

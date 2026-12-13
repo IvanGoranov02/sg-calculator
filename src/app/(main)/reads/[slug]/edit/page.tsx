@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { ReadEditor } from "@/components/reads/ReadEditor";
 import { isAdminEmail } from "@/lib/admin";
+import { privateRobots } from "@/lib/indexing";
 import { getReadBySlug } from "@/lib/reads";
+
+export const metadata: Metadata = { title: "Edit read", robots: privateRobots };
 
 export const dynamic = "force-dynamic";
 

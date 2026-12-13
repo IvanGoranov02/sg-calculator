@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -59,12 +60,29 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const locale = useSyncExternalStore(subscribeLocale, getLocaleSnapshot, () => "en" as AppLocale);
+  const pathname = usePathname();
 
   useEffect(() => {
     document.documentElement.lang = locale === "bg" ? "bg" : "en";
+    // Only the public homepage follows the locale. Other routes keep their
+    // server title ("Dashboard · vrozex"), which never includes a person's name.
+    // Next reapplies the server <title> after hydration, so watch that node.
+    if (pathname !== "/") return;
     const title = getMessage(locale, "meta.title") ?? getMessage("en", "meta.title");
-    if (title) document.title = title;
-  }, [locale]);
+    const description = getMessage(locale, "meta.description") ?? getMessage("en", "meta.description");
+    const apply = () => {
+      if (title && document.title !== title) document.title = title;
+      const meta = document.querySelector('meta[name="description"]');
+      if (description && meta && meta.getAttribute("content") !== description) {
+        meta.setAttribute("content", description);
+      }
+    };
+    apply();
+    const titleNode = document.querySelector("title");
+    const observer = new MutationObserver(apply);
+    if (titleNode) observer.observe(titleNode, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
+  }, [locale, pathname]);
 
   const setLocale = useCallback((next: AppLocale) => {
     persistLocale(next);

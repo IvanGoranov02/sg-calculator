@@ -1,3 +1,4 @@
+import { PUBLIC_HOME_COPY } from "@/lib/publicHomeCopy";
 import { INVALID_TICKER_SYMBOL_MESSAGE } from "@/lib/stockSymbol";
 
 export type AppLocale = "en" | "bg";
@@ -12,8 +13,19 @@ export interface MessageDict {
 export const messages: Record<AppLocale, MessageDict> = {
   en: {
     meta: {
-      title: "vrozex",
-      description: "Stock analysis, DCF, and watchlist.",
+      title: PUBLIC_HOME_COPY.en.title,
+      description: PUBLIC_HOME_COPY.en.description,
+    },
+    home: {
+      tools: "Tools",
+      stock: "Price history, fundamentals, and filings.",
+      dividends: "Yield, growth, and a payout calculator.",
+      dcf: "Two-stage DCF and fair value versus the market.",
+      compare: "Companies side by side.",
+      events: "Earnings and dividend dates.",
+      investors: "13F portfolios from well-known investors.",
+      reads: "Notes on companies and filings.",
+      dashboard: "Market pulse, news, and a watchlist snapshot.",
     },
     nav: {
       dashboard: "Dashboard",
@@ -1000,8 +1012,19 @@ export const messages: Record<AppLocale, MessageDict> = {
   },
   bg: {
     meta: {
-      title: "vrozex",
-      description: "Анализ на акции, DCF и списък за наблюдение.",
+      title: PUBLIC_HOME_COPY.bg.title,
+      description: PUBLIC_HOME_COPY.bg.description,
+    },
+    home: {
+      tools: "Инструменти",
+      stock: "История на цената, фундамент и отчети.",
+      dividends: "Доходност, растеж и калкулатор на дивиденти.",
+      dcf: "Двуетапен DCF и справедлива стойност спрямо пазара.",
+      compare: "Компании една до друга.",
+      events: "Дати на отчети и дивиденти.",
+      investors: "13F портфейли на известни инвеститори.",
+      reads: "Бележки за компании и отчети.",
+      dashboard: "Пазар, новини и списък за наблюдение.",
     },
     nav: {
       dashboard: "Табло",

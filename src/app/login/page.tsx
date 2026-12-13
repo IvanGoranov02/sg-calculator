@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 
 import { LoginForm } from "@/components/auth/LoginForm";
+import { privateRobots } from "@/lib/indexing";
 
 export const metadata: Metadata = {
   title: "Sign in",
   description: "Sign in to vrozex.",
-  alternates: { canonical: "/login" },
+  robots: privateRobots,
 };
 
 export default function LoginPage() {

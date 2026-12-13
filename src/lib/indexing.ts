@@ -1,14 +1,15 @@
-import type { MetadataRoute } from "next";
+import type { Metadata, MetadataRoute } from "next";
 
 import { SUPER_INVESTORS } from "@/lib/superinvestors/investors";
 import { canonicalSiteOrigin } from "@/lib/site";
 
 /**
- * Public pages for Google. The stock landing is the public front door.
- * `/` only redirects, and the signed-in dashboard is not a public page.
+ * Public pages for Google. `/` is the public homepage.
+ * The signed-in dashboard is not a public page.
  * Article URLs are added from published reads, not from the built-in seed list.
  */
 export const PUBLIC_HUBS = [
+  "/",
   "/stock",
   "/compare",
   "/dcf-calculator",
@@ -17,6 +18,13 @@ export const PUBLIC_HUBS = [
   "/superinvestors",
   "/reads",
 ] as const;
+
+/** Signed-in and account pages. A crawler that already knows the URL should drop it. */
+export const privateRobots: Metadata["robots"] = {
+  index: false,
+  follow: false,
+  googleBot: { index: false, follow: false },
+};
 
 /** Signed-in and account routes. Crawlers should not index them. */
 export const PRIVATE_PATHS = [
@@ -85,9 +93,9 @@ export function publicSitemapEntries(
   origin = canonicalSiteOrigin(),
 ): MetadataRoute.Sitemap {
   const pages = publicSitemapPaths().map((path) => ({
-    url: `${origin}${path}`,
+    url: path === "/" ? origin : `${origin}${path}`,
     changeFrequency: "weekly" as const,
-    priority: path === "/stock" ? 1 : 0.7,
+    priority: path === "/" || path === "/stock" ? 1 : 0.7,
   }));
   return [...pages, ...publishedReadSitemapEntries(reads, origin)];
 }
