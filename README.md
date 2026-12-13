@@ -24,6 +24,10 @@ Open [http://localhost:3000](http://localhost:3000). Data is fetched on the **se
 
 The canonical site is [https://vrozex.com](https://vrozex.com). Public contact is [contact@vrozex.com](mailto:contact@vrozex.com). `www.vrozex.com` redirects there (auth callbacks are left on the host the provider used). `sg-calculator-seven.vercel.app` still serves the app. Metadata, the sitemap, and Open Graph URLs use `NEXT_PUBLIC_SITE_URL` when it is set to something other than that old host, and `https://vrozex.com` otherwise. Sign-in still follows `AUTH_URL` and the Google OAuth client, which are set outside this repo.
 
+Google Search Console: set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` to the HTML-tag token (the `content` value, or the whole meta tag). The root layout emits `<meta name="google-site-verification">` only when that value is a token. Leave it unset to emit nothing, then redeploy after changing it.
+
+Web Analytics and Speed Insights use the Next.js components in the root layout. Dashboard, watchlist, portfolio, login, and admin URLs are dropped before they are sent, and other page URLs are sent without query strings. `/robots.txt` allows public pages, disallows signed-in routes (`/dashboard`, `/watchlist`, `/portfolio`, `/login`), `/api/`, and `/admin`, and points at `https://vrozex.com/sitemap.xml`. The sitemap lists the public tools, investor profiles, and reads. `/stock` is the primary URL. `/` still opens the dashboard and is not listed, because that route only redirects.
+
 ### Deploy on Vercel
 
 1. Push this repo to GitHub (or GitLab / Bitbucket).

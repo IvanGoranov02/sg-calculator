@@ -37,3 +37,19 @@ export function wwwApexRedirect(hostHeader: string | null, requestUrl: URL): URL
   dest.port = "";
   return dest;
 }
+
+/** Search Console HTML-tag token. Empty when the env var is unset. */
+const GOOGLE_SITE_VERIFICATION = /^[A-Za-z0-9_-]{8,200}$/;
+
+/**
+ * Token for `<meta name="google-site-verification">`.
+ * Accepts the content value or the whole meta tag from Search Console.
+ * Returns undefined when unset or not a token, so no tag is rendered.
+ */
+export function googleSiteVerification(): string | undefined {
+  const raw = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+  if (!raw) return undefined;
+  const fromTag = raw.match(/content\s*=\s*["']([^"']+)["']/i)?.[1]?.trim();
+  const value = fromTag || raw;
+  return GOOGLE_SITE_VERIFICATION.test(value) ? value : undefined;
+}
