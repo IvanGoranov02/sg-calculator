@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 
 import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
+import { VercelInsights } from "@/components/analytics/VercelInsights";
 import { AuthSessionProvider } from "@/components/auth/AuthSessionProvider";
 import { SiteContentRuntime } from "@/components/editor/SiteContentRuntime";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { PreferencesProvider } from "@/lib/preferences/PreferencesProvider";
 import { THEME_STORAGE_KEY } from "@/lib/preferences/preferences";
-import { canonicalSiteOrigin } from "@/lib/site";
+import { canonicalSiteOrigin, googleSiteVerification } from "@/lib/site";
 
 import "./globals.css";
 
@@ -22,12 +23,14 @@ const geistMono = Geist_Mono({
 });
 
 const siteOrigin = canonicalSiteOrigin();
+const googleVerification = googleSiteVerification();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   title: { default: "vrozex", template: "%s · vrozex" },
   description: "Stock analysis, DCF, and watchlist.",
   applicationName: "vrozex",
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   openGraph: {
     type: "website",
     siteName: "vrozex",
@@ -64,6 +67,7 @@ export default function RootLayout({
               {children}
               <SiteContentRuntime />
               <AnalyticsTracker />
+              <VercelInsights />
             </AuthSessionProvider>
           </PreferencesProvider>
         </LocaleProvider>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { CANONICAL_SITE_ORIGIN, canonicalSiteOrigin, wwwApexRedirect } from "./site";
+import { CANONICAL_SITE_ORIGIN, canonicalSiteOrigin, googleSiteVerification, wwwApexRedirect } from "./site";
 
 const previous = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -43,4 +43,28 @@ test("only www.vrozex.com redirects to the apex, and auth callbacks stay put", (
     wwwApexRedirect("www.vrozex.com", new URL("https://www.vrozex.com/api/auth/callback/google?code=1")),
     null,
   );
+});
+
+test("google site verification is only the token from the env var", () => {
+  const previousToken = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+  try {
+    delete process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+    assert.equal(googleSiteVerification(), undefined);
+
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION = "  abc_DEF-123  ";
+    assert.equal(googleSiteVerification(), "abc_DEF-123");
+
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION =
+      '<meta name="google-site-verification" content="token_value-1" />';
+    assert.equal(googleSiteVerification(), "token_value-1");
+
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION = "not a token";
+    assert.equal(googleSiteVerification(), undefined);
+
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION = "";
+    assert.equal(googleSiteVerification(), undefined);
+  } finally {
+    if (previousToken === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+    else process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION = previousToken;
+  }
 });

@@ -3,8 +3,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { checkRequest } from "@/lib/botGuard";
 import { wwwApexRedirect } from "@/lib/site";
 
+/** Vercel serves Web Analytics and Speed Insights on this prefix. The bot guard must not see those requests. */
+export function isVercelPlatformPath(pathname: string): boolean {
+  return pathname === "/_vercel" || pathname.startsWith("/_vercel/");
+}
+
 /** Refuses scrapers and floods before the app runs (see botGuard). */
 export function proxy(request: NextRequest) {
+  // /_vercel/insights and /_vercel/speed-insights are same-origin and handled by Vercel.
+  if (isVercelPlatformPath(request.nextUrl.pathname)) return NextResponse.next();
   const h = request.headers;
   const verdict = checkRequest({
     path: request.nextUrl.pathname,
@@ -33,5 +40,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except build assets and static files (those are served from the CDN anyway).
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt|xml|css|js|map|woff2?)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|_vercel/|favicon\\.ico|robots\\.txt|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt|xml|css|js|map|woff2?)$).*)"],
 };
