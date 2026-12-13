@@ -2,9 +2,15 @@ import type { BeforeSendEvent } from "@vercel/analytics/next";
 
 /**
  * Signed-in pages can carry holdings, a watchlist, dividends, or a callback URL.
+ * `/reads/new` and `/reads/<slug>/edit` are admin pages; the edit URL can name an unpublished article.
  * Page views on those paths are not sent to Vercel.
  */
-const PRIVATE_PREFIXES = ["/portfolio", "/watchlist", "/dashboard", "/login", "/admin", "/api/portfolio"];
+const PRIVATE_PREFIXES = ["/portfolio", "/watchlist", "/dashboard", "/login", "/admin", "/api/portfolio", "/reads/new"];
+
+/** `/reads/<slug>/edit`, including the `/reads/[slug]/edit` route template. */
+function isReadEditorPath(path: string): boolean {
+  return /^\/reads\/[^/]+\/edit$/.test(path);
+}
 
 /** Opaque ids. Public tickers and article slugs stay as they are. */
 const ID_SEGMENT =
@@ -26,7 +32,8 @@ function matchPath(pathname: string): string {
 
 export function isPrivateFinancialPath(pathname: string): boolean {
   const path = matchPath(pathname);
-  return PRIVATE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  if (PRIVATE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return true;
+  return isReadEditorPath(path);
 }
 
 /** Pathname with query, hash, and id segments removed. Null means do not track. */
