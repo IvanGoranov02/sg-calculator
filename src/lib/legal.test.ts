@@ -8,6 +8,7 @@ import {
   STORAGE_ITEMS,
 } from "@/config/legal";
 import { buildAccountExport } from "@/lib/accountExport";
+import { forgetStatisticsIds, trackView } from "@/lib/analytics/track";
 import {
   ANALYTICS_SESSION_KEY,
   ANALYTICS_VISITOR_KEY,
@@ -130,4 +131,51 @@ test("account export leaves out broker secrets and oauth tokens", () => {
   assert.equal(file.trading212?.secretsIncluded, false);
   assert.equal(file.trading212?.environment, "demo");
   assert.deepEqual(file.trading212?.dividendsCache, [{ amount: 1 }]);
+});
+
+test("rejecting statistics drops in-memory visitor ids", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const items = new Map<string, string>();
+  const localStorage = {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      items.set(key, value);
+    },
+    removeItem: (key: string) => {
+      items.delete(key);
+    },
+  };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      localStorage,
+      setTimeout: () => 1,
+      clearTimeout: () => undefined,
+    },
+  });
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: localStorage });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(null, { status: 204 })) as typeof fetch;
+  try {
+    items.set(CONSENT_STORAGE_KEY, serializeConsent(true));
+    trackView("/terms");
+    const first = items.get(ANALYTICS_VISITOR_KEY);
+    assert.equal(typeof first, "string");
+    items.delete(ANALYTICS_VISITOR_KEY);
+    items.delete(ANALYTICS_SESSION_KEY);
+    items.set(CONSENT_STORAGE_KEY, serializeConsent(false));
+    forgetStatisticsIds();
+    items.set(CONSENT_STORAGE_KEY, serializeConsent(true));
+    trackView("/privacy");
+    const second = items.get(ANALYTICS_VISITOR_KEY);
+    assert.equal(typeof second, "string");
+    assert.notEqual(second, first);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousStorage) Object.defineProperty(globalThis, "localStorage", previousStorage);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+    if (previous) Object.defineProperty(globalThis, "window", previous);
+    else delete (globalThis as { window?: unknown }).window;
+  }
 });

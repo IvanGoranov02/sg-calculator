@@ -49,6 +49,17 @@ function write(key: string, value: string) {
 }
 
 let memoryVisitor: string | null = null;
+let memorySession: { id: string; at: number } | null = null;
+
+/** Drop ids kept only in this page, so a later opt-in cannot reuse a rejected visitor. */
+export function forgetStatisticsIds() {
+  memoryVisitor = null;
+  memorySession = null;
+  queue = [];
+  if (timer != null && typeof window !== "undefined") window.clearTimeout(timer);
+  timer = null;
+}
+
 function visitorId(): string {
   const v = read(VISITOR_KEY) ?? memoryVisitor ?? randomId();
   memoryVisitor = v;
@@ -56,7 +67,6 @@ function visitorId(): string {
   return v;
 }
 
-let memorySession: { id: string; at: number } | null = null;
 function sessionId(): string {
   const now = Date.now();
   let s = memorySession;

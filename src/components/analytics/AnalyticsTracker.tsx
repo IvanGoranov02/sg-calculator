@@ -4,7 +4,7 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import { flushOnHide, setAnalyticsOptOut, trackLeave, trackView } from "@/lib/analytics/track";
+import { flushOnHide, forgetStatisticsIds, setAnalyticsOptOut, trackLeave, trackView } from "@/lib/analytics/track";
 import { CONSENT_CHANGED_EVENT, CONSENT_STORAGE_KEY, consentAllowsStatistics } from "@/lib/consent";
 
 /**
@@ -24,9 +24,14 @@ export function AnalyticsTracker() {
 
   useEffect(() => {
     const onConsent = () => {
+      let allowed = false;
       try {
-        if (!consentAllowsStatistics(localStorage.getItem(CONSENT_STORAGE_KEY))) return;
+        allowed = consentAllowsStatistics(localStorage.getItem(CONSENT_STORAGE_KEY));
       } catch {
+        allowed = false;
+      }
+      if (!allowed) {
+        forgetStatisticsIds();
         return;
       }
       if (!pathname || pathname.startsWith("/admin") || isAdmin) return;
