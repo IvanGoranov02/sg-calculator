@@ -62,7 +62,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
-      <SiteFooter className="h-9 shrink-0 border-t border-border" />
+      <SiteFooter className="min-h-9 shrink-0 border-t border-border py-2" />
     </div>
   );
 }

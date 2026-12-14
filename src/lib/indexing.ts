@@ -10,6 +10,7 @@ import { canonicalSiteOrigin } from "@/lib/site";
  */
 export const PUBLIC_HUBS = [
   "/",
+  "/about",
   "/stock",
   "/compare",
   "/dcf-calculator",

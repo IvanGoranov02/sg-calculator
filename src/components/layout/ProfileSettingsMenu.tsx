@@ -18,6 +18,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { clearPortfolioRelatedClientCachesOnSignOut } from "@/lib/invalidatePortfolioRelatedClientCaches";
+import { vrozexStudioUrl } from "@/lib/studio";
 import { usePreferences } from "@/lib/preferences/PreferencesProvider";
 import type { AppTheme, DateFormat, DisplayCurrency } from "@/lib/preferences/preferences";
 import { cn } from "@/lib/utils";
@@ -162,6 +163,14 @@ function ProfileSettingsPanel() {
             {t("header.signIn")}
           </Button>
         )}
+        <a
+          href={vrozexStudioUrl("invest_settings")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-0.5 text-xs leading-snug text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+        >
+          {t("settings.studioPrompt")}
+        </a>
       </div>
     </div>
   );

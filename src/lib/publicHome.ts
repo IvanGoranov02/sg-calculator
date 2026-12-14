@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 
 import { PUBLIC_HOME_COPY } from "@/lib/publicHomeCopy";
 import { CANONICAL_SITE_ORIGIN } from "@/lib/site";
-
-/** Same public contacts as the site footer. */
-const CONTACT_EMAIL = "contact@vrozex.com";
-const STUDIO_URL = "https://web.vrozex.com";
+import {
+  ABOUT_PAGE_DESCRIPTION,
+  VROZEX_CONTACT_EMAIL,
+  VROZEX_STUDIO_DESCRIPTION,
+  VROZEX_STUDIO_ORIGIN,
+} from "@/lib/studio";
 
 const home = PUBLIC_HOME_COPY.en;
 const logoUrl = `${CANONICAL_SITE_ORIGIN}/brand/icon-512.png`;
@@ -39,9 +41,32 @@ export const publicHomeMetadata: Metadata = {
   },
 };
 
+/** Organization for vrozex, including the studio site under the same brand. */
+export function organizationJsonLd() {
+  const orgId = `${CANONICAL_SITE_ORIGIN}/#organization`;
+  return {
+    "@type": "Organization" as const,
+    "@id": orgId,
+    name: "vrozex",
+    url: CANONICAL_SITE_ORIGIN,
+    logo: { "@type": "ImageObject" as const, url: logoUrl },
+    email: VROZEX_CONTACT_EMAIL,
+    sameAs: [VROZEX_STUDIO_ORIGIN],
+    subOrganization: {
+      "@type": "Organization" as const,
+      "@id": `${VROZEX_STUDIO_ORIGIN}/#organization`,
+      name: "vrozex studio",
+      url: VROZEX_STUDIO_ORIGIN,
+      email: VROZEX_CONTACT_EMAIL,
+      description: VROZEX_STUDIO_DESCRIPTION,
+      parentOrganization: { "@id": orgId },
+    },
+  };
+}
+
 /** WebSite, SoftwareApplication, and Organization. No personal name. */
 export function publicHomeJsonLd() {
-  const orgId = `${CANONICAL_SITE_ORIGIN}/#organization`;
+  const org = organizationJsonLd();
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -52,7 +77,7 @@ export function publicHomeJsonLd() {
         url: CANONICAL_SITE_ORIGIN,
         description: home.description,
         inLanguage: ["en", "bg"],
-        publisher: { "@id": orgId },
+        publisher: { "@id": org["@id"] },
       },
       {
         "@type": "SoftwareApplication",
@@ -63,16 +88,29 @@ export function publicHomeJsonLd() {
         url: CANONICAL_SITE_ORIGIN,
         description: home.description,
         image: logoUrl,
-        publisher: { "@id": orgId },
+        publisher: { "@id": org["@id"] },
       },
+      org,
+    ],
+  };
+}
+
+/** About page plus the same Organization node, so both sites stay connected. */
+export function aboutPageJsonLd() {
+  const org = organizationJsonLd();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      org,
       {
-        "@type": "Organization",
-        "@id": orgId,
-        name: "vrozex",
-        url: CANONICAL_SITE_ORIGIN,
-        logo: { "@type": "ImageObject", url: logoUrl },
-        email: CONTACT_EMAIL,
-        sameAs: [STUDIO_URL],
+        "@type": "AboutPage" as const,
+        "@id": `${CANONICAL_SITE_ORIGIN}/about#webpage`,
+        url: `${CANONICAL_SITE_ORIGIN}/about`,
+        name: "About",
+        description: ABOUT_PAGE_DESCRIPTION,
+        about: { "@id": org["@id"] },
+        mainEntity: { "@id": org["@id"] },
+        inLanguage: ["en", "bg"],
       },
     ],
   };

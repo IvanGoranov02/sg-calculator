@@ -17,7 +17,7 @@ test("sitemap lists public pages on the canonical origin", () => {
   delete process.env.NEXT_PUBLIC_SITE_URL;
   try {
     const paths = publicSitemapPaths();
-    for (const hub of ["/stock", "/compare", "/dcf-calculator", "/dividend-calculator", "/events", "/superinvestors", "/reads"]) {
+    for (const hub of ["/about", "/stock", "/compare", "/dcf-calculator", "/dividend-calculator", "/events", "/superinvestors", "/reads"]) {
       assert.ok(paths.includes(hub), hub);
     }
     for (const investor of SUPER_INVESTORS) {
@@ -37,6 +37,7 @@ test("sitemap lists public pages on the canonical origin", () => {
     const urls = entries.map((entry) => entry.url);
     assert.ok(urls.includes("https://vrozex.com"));
     assert.equal(urls.includes("https://vrozex.com/"), false);
+    assert.ok(urls.includes("https://vrozex.com/about"));
     assert.ok(urls.includes("https://vrozex.com/stock"));
     assert.ok(urls.includes("https://vrozex.com/reads"));
     assert.ok(urls.includes("https://vrozex.com/superinvestors/warren-buffett"));

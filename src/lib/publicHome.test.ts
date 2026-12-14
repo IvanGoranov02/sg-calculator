@@ -4,9 +4,11 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { getMessage } from "@/lib/i18n/messages";
 import { privateRobots } from "@/lib/indexing";
-import { publicHomeJsonLd, publicHomeMetadata } from "@/lib/publicHome";
+import { aboutPageJsonLd, publicHomeJsonLd, publicHomeMetadata } from "@/lib/publicHome";
 import { PUBLIC_HOME_COPY } from "@/lib/publicHomeCopy";
+import { vrozexStudioUrl } from "@/lib/studio";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const NAME = new RegExp(["stel", "ian"].join("") + "|" + ["pet", "rov"].join(""), "i");
@@ -47,7 +49,59 @@ test("homepage JSON-LD names the product and the logo, not a person", () => {
   assert.equal(org.name, "vrozex");
   assert.equal(org.logo["@type"], "ImageObject");
   assert.equal(org.logo.url, "https://vrozex.com/brand/icon-512.png");
+  assert.deepEqual(org.sameAs, ["https://web.vrozex.com"]);
+  assert.equal(org.subOrganization["@type"], "Organization");
+  assert.equal(org.subOrganization.name, "vrozex studio");
+  assert.equal(org.subOrganization.url, "https://web.vrozex.com");
+  assert.equal(JSON.stringify(graph).includes("utm_"), false);
   assert.equal(NAME.test(JSON.stringify(graph)), false);
+});
+
+test("about page JSON-LD links the studio without tracking parameters", () => {
+  const graph = aboutPageJsonLd();
+  const types = graph["@graph"].map((node) => node["@type"]);
+  assert.deepEqual(types, ["Organization", "AboutPage"]);
+  const org = graph["@graph"].find((node) => node["@type"] === "Organization");
+  assert.ok(org && org["@type"] === "Organization");
+  assert.deepEqual(org.sameAs, ["https://web.vrozex.com"]);
+  assert.equal(org.subOrganization.url, "https://web.vrozex.com");
+  const about = graph["@graph"].find((node) => node["@type"] === "AboutPage");
+  assert.ok(about && about["@type"] === "AboutPage");
+  assert.equal(about.url, "https://vrozex.com/about");
+  assert.equal(JSON.stringify(graph).includes("utm_"), false);
+  assert.equal(NAME.test(JSON.stringify(graph)), false);
+});
+
+test("studio links use the investing-app referral campaigns", () => {
+  assert.equal(
+    vrozexStudioUrl("invest_footer"),
+    "https://web.vrozex.com/?utm_source=vrozex.com&utm_medium=referral&utm_campaign=invest_footer",
+  );
+  assert.equal(
+    vrozexStudioUrl("invest_about"),
+    "https://web.vrozex.com/?utm_source=vrozex.com&utm_medium=referral&utm_campaign=invest_about",
+  );
+  assert.equal(
+    vrozexStudioUrl("invest_settings"),
+    "https://web.vrozex.com/?utm_source=vrozex.com&utm_medium=referral&utm_campaign=invest_settings",
+  );
+  assert.equal(getMessage("en", "nav.studioLink"), "Made by vrozex studio");
+  assert.equal(getMessage("bg", "nav.studioLink"), "Направено от vrozex studio");
+  assert.equal(getMessage("en", "nav.about"), "About");
+  assert.equal(getMessage("bg", "about.title"), "За нас");
+  assert.equal(getMessage("en", "settings.studioPrompt"), "Need a website for your business? vrozex studio");
+  assert.equal(getMessage("bg", "settings.studioPrompt"), "Сайтове и софтуер за бизнеса — vrozex studio");
+
+  const footer = readFileSync(join(root, "src/components/brand/SiteFooter.tsx"), "utf8");
+  assert.match(footer, /vrozexStudioUrl\("invest_footer"\)/);
+  assert.match(footer, /href="\/about"/);
+  const settings = readFileSync(join(root, "src/components/layout/ProfileSettingsMenu.tsx"), "utf8");
+  assert.match(settings, /vrozexStudioUrl\("invest_settings"\)/);
+  const aboutView = readFileSync(join(root, "src/components/about/AboutPageView.tsx"), "utf8");
+  assert.match(aboutView, /vrozexStudioUrl\("invest_about"\)/);
+  const aboutPage = readFileSync(join(root, "src/app/(main)/about/page.tsx"), "utf8");
+  assert.match(aboutPage, /aboutPageJsonLd/);
+  assert.doesNotMatch(aboutPage, /privateRobots/);
 });
 
 test("private routes are noindex", () => {
