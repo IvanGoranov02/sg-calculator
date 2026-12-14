@@ -16,6 +16,8 @@ import {
 
 import { CircleOff, Maximize2 } from "lucide-react";
 
+import { chartTooltipProps } from "@/lib/chartTooltip";
+
 import {
   Dialog,
   DialogContent,
@@ -310,13 +312,7 @@ export function FundamentalChartCard({
           <Tooltip
             formatter={formatTooltipValueRaw as never}
             labelFormatter={(label) => formatTooltipLabel(label)}
-            contentStyle={{
-              background: "rgba(9,9,11,0.95)",
-              border: "1px solid var(--border)",
-              borderRadius: "8px",
-              fontSize: "12px",
-            }}
-            labelStyle={{ color: "var(--muted-foreground)" }}
+            {...chartTooltipProps}
           />
           {series.length > 1 ? <Legend wrapperStyle={{ fontSize: 11 }} /> : null}
           {series.map((s) => (
@@ -368,13 +364,7 @@ export function FundamentalChartCard({
           <Tooltip
             formatter={formatTooltipValueRaw as never}
             labelFormatter={(label) => formatTooltipLabel(label)}
-            contentStyle={{
-              background: "rgba(9,9,11,0.95)",
-              border: "1px solid var(--border)",
-              borderRadius: "8px",
-              fontSize: "12px",
-            }}
-            labelStyle={{ color: "var(--muted-foreground)" }}
+            {...chartTooltipProps}
           />
           <Legend wrapperStyle={{ fontSize: 11 }} />
           {series.map((s) => (

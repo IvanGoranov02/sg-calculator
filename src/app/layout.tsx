@@ -8,8 +8,9 @@ import { CookieConsent } from "@/components/legal/CookieConsent";
 import { TermsAcceptanceGate } from "@/components/legal/TermsAcceptanceGate";
 import { SiteContentRuntime } from "@/components/editor/SiteContentRuntime";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
+import { AppearanceSync } from "@/components/appearance/AppearanceSync";
+import { buildAppearanceBootScript } from "@/lib/appearance/boot";
 import { PreferencesProvider } from "@/lib/preferences/PreferencesProvider";
-import { THEME_STORAGE_KEY } from "@/lib/preferences/preferences";
 import { PUBLIC_HOME_COPY } from "@/lib/publicHomeCopy";
 import { canonicalSiteOrigin, googleSiteVerification } from "@/lib/site";
 
@@ -50,7 +51,7 @@ export const metadata: Metadata = {
   },
 };
 
-const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");document.documentElement.classList.toggle("dark",t!=="light")}catch(e){document.documentElement.classList.add("dark")}})();`;
+const themeInitScript = buildAppearanceBootScript();
 
 export default function RootLayout({
   children,
@@ -72,6 +73,7 @@ export default function RootLayout({
         <LocaleProvider>
           <PreferencesProvider>
             <AuthSessionProvider>
+              <AppearanceSync />
               {children}
               <SiteContentRuntime />
               <AnalyticsTracker />

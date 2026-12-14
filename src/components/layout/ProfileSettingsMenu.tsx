@@ -18,10 +18,20 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { clearPortfolioRelatedClientCachesOnSignOut } from "@/lib/invalidatePortfolioRelatedClientCaches";
+import type { ThemeId } from "@/lib/appearance/themes";
 import { vrozexStudioUrl } from "@/lib/studio";
 import { usePreferences } from "@/lib/preferences/PreferencesProvider";
-import type { AppTheme, DateFormat, DisplayCurrency } from "@/lib/preferences/preferences";
+import type { DateFormat, DisplayCurrency } from "@/lib/preferences/preferences";
 import { cn } from "@/lib/utils";
+
+const CURATED_THEME_LABEL: Partial<Record<ThemeId, string>> = {
+  midnight: "settings.themeMidnight",
+  nord: "settings.themeNord",
+  solarized: "settings.themeSolarized",
+  dracula: "settings.themeDracula",
+  contrast: "settings.themeContrast",
+  sepia: "settings.themeSepia",
+};
 
 function SettingsToggleGroup<T extends string>({
   label,
@@ -100,15 +110,29 @@ function ProfileSettingsPanel() {
       <Separator />
 
       <div className="space-y-4 px-4 py-4">
-        <SettingsToggleGroup<AppTheme>
+        <SettingsToggleGroup<ThemeId>
           label={t("settings.theme")}
           value={theme}
           options={[
+            { value: "system", label: t("settings.themeSystem") },
             { value: "light", label: t("settings.themeLight") },
             { value: "dark", label: t("settings.themeDark") },
           ]}
           onChange={setTheme}
         />
+        {CURATED_THEME_LABEL[theme] ? (
+          <p className="text-xs text-muted-foreground">{t(CURATED_THEME_LABEL[theme])}</p>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full justify-start"
+          nativeButton={false}
+          render={<Link href="/settings" />}
+        >
+          {t("settings.openAppearance")}
+        </Button>
 
         <SettingsToggleGroup<DisplayCurrency>
           label={t("settings.currency")}

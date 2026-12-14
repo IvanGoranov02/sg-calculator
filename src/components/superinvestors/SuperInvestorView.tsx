@@ -141,7 +141,7 @@ const TEXT = {
 
 type Txt = (typeof TEXT)["en"] | (typeof TEXT)["bg"];
 
-const PALETTE = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "#e879f9", "#f97316", "#14b8a6", "#94a3b8"];
+const PALETTE = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--series-fuchsia)", "var(--series-orange)", "var(--series-teal)", "var(--series-slate)"];
 
 function splitLabel(k: number): string {
   return k >= 1 ? `${Math.round(k)}:1` : `1:${Math.round(1 / k)}`;

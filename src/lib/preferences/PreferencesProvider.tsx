@@ -4,39 +4,45 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
 
 import {
-  AppTheme,
+  APPEARANCE_EVENT,
+  APPEARANCE_STORAGE_KEY,
+  DEFAULT_APPEARANCE,
+  readStoredAppearance,
+  stampAppearance,
+  writeStoredAppearance,
+  type Appearance,
+} from "@/lib/appearance/appearance";
+import { applyAppearanceTo, resolveScheme } from "@/lib/appearance/apply";
+import type { ThemeId } from "@/lib/appearance/themes";
+import {
   DATE_FORMAT_STORAGE_KEY,
-  DateFormat,
   DISPLAY_CURRENCY_STORAGE_KEY,
-  DisplayCurrency,
+  type DateFormat,
+  type DisplayCurrency,
   readStoredDateFormat,
   readStoredDisplayCurrency,
-  readStoredTheme,
-  THEME_STORAGE_KEY,
 } from "@/lib/preferences/preferences";
 
-const THEME_EVENT = "sg-theme-changed";
 const CURRENCY_EVENT = "sg-currency-changed";
 const DATE_FORMAT_EVENT = "sg-date-format-changed";
 
-function subscribeTheme(onChange: () => void): () => void {
+function subscribeAppearance(onChange: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const onStorage = (event: StorageEvent) => {
-    if (event.key === THEME_STORAGE_KEY) onChange();
+    if (event.key === APPEARANCE_STORAGE_KEY || event.key === "sg-theme-v1") onChange();
   };
-  const onLocal = () => onChange();
   window.addEventListener("storage", onStorage);
-  window.addEventListener(THEME_EVENT, onLocal);
+  window.addEventListener(APPEARANCE_EVENT, onChange);
   return () => {
     window.removeEventListener("storage", onStorage);
-    window.removeEventListener(THEME_EVENT, onLocal);
+    window.removeEventListener(APPEARANCE_EVENT, onChange);
   };
 }
 
@@ -68,13 +74,26 @@ function subscribeDateFormat(onChange: () => void): () => void {
   };
 }
 
-function applyThemeClass(theme: AppTheme): void {
-  document.documentElement.classList.toggle("dark", theme === "dark");
+function subscribePrefersDark(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+function readPrefersDark(): boolean {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 type PreferencesContextValue = {
-  theme: AppTheme;
-  setTheme: (theme: AppTheme) => void;
+  appearance: Appearance;
+  setAppearance: (patch: Partial<Appearance>) => void;
+  replaceAppearance: (next: Appearance) => void;
+  resetAppearance: () => void;
+  theme: ThemeId;
+  setTheme: (theme: ThemeId) => void;
+  resolvedScheme: "light" | "dark";
+  prefersDark: boolean;
   displayCurrency: DisplayCurrency;
   setDisplayCurrency: (currency: DisplayCurrency) => void;
   dateFormat: DateFormat;
@@ -84,7 +103,11 @@ type PreferencesContextValue = {
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore(subscribeTheme, readStoredTheme, () => "dark" as AppTheme);
+  const appearance = useSyncExternalStore(
+    subscribeAppearance,
+    readStoredAppearance,
+    () => DEFAULT_APPEARANCE,
+  );
   const displayCurrency = useSyncExternalStore(
     subscribeCurrency,
     readStoredDisplayCurrency,
@@ -95,17 +118,33 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     readStoredDateFormat,
     () => "mdy" as DateFormat,
   );
+  const prefersDark = useSyncExternalStore(subscribePrefersDark, readPrefersDark, () => true);
 
-  useEffect(() => {
-    applyThemeClass(theme);
-  }, [theme]);
+  useLayoutEffect(() => {
+    const stored = readStoredAppearance();
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyAppearanceTo(document.documentElement, stored, dark);
+  }, [appearance, prefersDark]);
 
-  const setTheme = useCallback((next: AppTheme) => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    applyThemeClass(next);
-    window.dispatchEvent(new Event(THEME_EVENT));
+  const setAppearance = useCallback((patch: Partial<Appearance>) => {
+    const current = readStoredAppearance();
+    writeStoredAppearance(stampAppearance({ ...current, ...patch }));
   }, []);
+
+  const replaceAppearance = useCallback((next: Appearance) => {
+    writeStoredAppearance(next);
+  }, []);
+
+  const resetAppearance = useCallback(() => {
+    writeStoredAppearance(stampAppearance({ ...DEFAULT_APPEARANCE }));
+  }, []);
+
+  const setTheme = useCallback(
+    (theme: ThemeId) => {
+      setAppearance({ theme });
+    },
+    [setAppearance],
+  );
 
   const setDisplayCurrency = useCallback((next: DisplayCurrency) => {
     if (typeof window === "undefined") return;
@@ -121,14 +160,31 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      theme,
+      appearance,
+      setAppearance,
+      replaceAppearance,
+      resetAppearance,
+      theme: appearance.theme,
       setTheme,
+      resolvedScheme: resolveScheme(appearance.theme, prefersDark),
+      prefersDark,
       displayCurrency,
       setDisplayCurrency,
       dateFormat,
       setDateFormat,
     }),
-    [theme, setTheme, displayCurrency, setDisplayCurrency, dateFormat, setDateFormat],
+    [
+      appearance,
+      setAppearance,
+      replaceAppearance,
+      resetAppearance,
+      setTheme,
+      prefersDark,
+      displayCurrency,
+      setDisplayCurrency,
+      dateFormat,
+      setDateFormat,
+    ],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

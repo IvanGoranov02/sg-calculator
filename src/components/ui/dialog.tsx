@@ -25,7 +25,10 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & { showClose?: boolean }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+      <DialogPrimitive.Backdrop
+        data-slot="dialog-backdrop"
+        className="fixed inset-0 z-50 backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+      />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
