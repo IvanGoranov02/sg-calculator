@@ -5,6 +5,7 @@ import { Gauge } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format";
+import { InvestmentDisclaimer } from "@/components/legal/InvestmentDisclaimer";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import { computeValuationByPeriodEnd } from "@/lib/valuationFromHistory";
@@ -138,6 +139,7 @@ export function ValuationVerdictSection({ data }: { data: StockAnalysisBundle })
           />
         </div>
 
+        <InvestmentDisclaimer />
       </CardContent>
     </Card>
   );

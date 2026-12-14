@@ -41,6 +41,10 @@ model User {
   email                 String?                @unique
   emailVerified         DateTime?
   image                 String?
+  /** When this person accepted the terms version named in src/config/legal.ts. */
+  termsAcceptedAt       DateTime?
+  /** Terms version string accepted, for example "2026-12-14". */
+  termsVersion          String?
   accounts              Account[]
   sessions              Session[]
   watchlistSymbols      WatchlistSymbol[]

@@ -1,5 +1,6 @@
 import type { Metadata, MetadataRoute } from "next";
 
+import { LEGAL_LAST_UPDATED, LEGAL_PATHS } from "@/config/legal";
 import { SUPER_INVESTORS } from "@/lib/superinvestors/investors";
 import { canonicalSiteOrigin } from "@/lib/site";
 
@@ -18,6 +19,7 @@ export const PUBLIC_HUBS = [
   "/events",
   "/superinvestors",
   "/reads",
+  ...LEGAL_PATHS,
 ] as const;
 
 /** Signed-in and account pages. A crawler that already knows the URL should drop it. */
@@ -35,6 +37,7 @@ export const PRIVATE_PATHS = [
   "/watchlist",
   "/portfolio",
   "/login",
+  "/account",
   "/reads/new",
   "/reads/*/edit",
 ] as const;
@@ -93,11 +96,16 @@ export function publicSitemapEntries(
   reads: readonly SitemapRead[],
   origin = canonicalSiteOrigin(),
 ): MetadataRoute.Sitemap {
-  const pages = publicSitemapPaths().map((path) => ({
-    url: path === "/" ? origin : `${origin}${path}`,
-    changeFrequency: "weekly" as const,
-    priority: path === "/" || path === "/stock" ? 1 : 0.7,
-  }));
+  const legalUpdated = new Date(`${LEGAL_LAST_UPDATED}T00:00:00.000Z`);
+  const pages = publicSitemapPaths().map((path) => {
+    const legal = (LEGAL_PATHS as readonly string[]).includes(path);
+    return {
+      url: path === "/" ? origin : `${origin}${path}`,
+      changeFrequency: "weekly" as const,
+      priority: path === "/" || path === "/stock" ? 1 : legal ? 0.4 : 0.7,
+      ...(legal ? { lastModified: legalUpdated } : {}),
+    };
+  });
   return [...pages, ...publishedReadSitemapEntries(reads, origin)];
 }
 

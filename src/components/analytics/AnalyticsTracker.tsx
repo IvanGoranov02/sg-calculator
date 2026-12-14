@@ -4,7 +4,8 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import { flushOnHide, setAnalyticsOptOut, trackLeave, trackView } from "@/lib/analytics/track";
+import { flushOnHide, forgetStatisticsIds, setAnalyticsOptOut, trackLeave, trackView } from "@/lib/analytics/track";
+import { CONSENT_CHANGED_EVENT, CONSENT_STORAGE_KEY, consentAllowsStatistics } from "@/lib/consent";
 
 /**
  * Counts page views and time on page for site statistics. Admins are never counted: once an
@@ -20,6 +21,25 @@ export function AnalyticsTracker() {
   useEffect(() => {
     if (isAdmin) setAnalyticsOptOut(true);
   }, [isAdmin]);
+
+  useEffect(() => {
+    const onConsent = () => {
+      let allowed = false;
+      try {
+        allowed = consentAllowsStatistics(localStorage.getItem(CONSENT_STORAGE_KEY));
+      } catch {
+        allowed = false;
+      }
+      if (!allowed) {
+        forgetStatisticsIds();
+        return;
+      }
+      if (!pathname || pathname.startsWith("/admin") || isAdmin) return;
+      trackView(pathname, document.referrer || undefined);
+    };
+    window.addEventListener(CONSENT_CHANGED_EVENT, onConsent);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, onConsent);
+  }, [pathname, isAdmin]);
 
   useEffect(() => {
     // Wait for the session so an admin's first page is not counted before we know who it is.

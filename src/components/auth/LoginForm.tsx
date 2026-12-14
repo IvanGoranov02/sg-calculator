@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { useState } from "react";
 
 import { SiteFooter } from "@/components/brand/SiteFooter";
 import { VrozexWordmark } from "@/components/brand/VrozexWordmark";
@@ -14,11 +15,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { TERMS_VERSION } from "@/config/legal";
+import { TERMS_ACCEPT_COOKIE, TERMS_ACCEPT_MAX_AGE_SEC } from "@/lib/consent";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { cn } from "@/lib/utils";
 
 export function LoginForm() {
   const { t } = useI18n();
+  const [accepted, setAccepted] = useState(false);
+
+  function continueWithGoogle() {
+    if (!accepted) return;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${TERMS_ACCEPT_COOKIE}=${encodeURIComponent(TERMS_VERSION)}; Path=/; Max-Age=${TERMS_ACCEPT_MAX_AGE_SEC}; SameSite=Lax${secure}`;
+    void signIn("google", { callbackUrl: "/dashboard" });
+  }
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-6">
@@ -31,12 +42,26 @@ export function LoginForm() {
         <CardDescription>{t("login.subtitle")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
-        <Button
-          type="button"
-          className="w-full"
-          size="lg"
-          onClick={() => void signIn("google", { callbackUrl: "/dashboard" })}
-        >
+        <label className="flex items-start gap-2 text-left text-xs leading-relaxed text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={accepted}
+            onChange={(event) => setAccepted(event.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-foreground"
+          />
+          <span>
+            {t("legalUi.acceptLead")}{" "}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
+              {t("legalUi.termsLink")}
+            </Link>{" "}
+            {t("legalUi.acceptAnd")}{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+              {t("legalUi.privacyLink")}
+            </Link>
+            .
+          </span>
+        </label>
+        <Button type="button" className="w-full" size="lg" disabled={!accepted} onClick={continueWithGoogle}>
           <GoogleGlyph className="mr-2 size-4" aria-hidden />
           {t("login.google")}
         </Button>

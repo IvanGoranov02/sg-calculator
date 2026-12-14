@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { InvestmentDisclaimer } from "@/components/legal/InvestmentDisclaimer";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { useStockAnalysisPeriod } from "@/lib/stockAnalysisPeriod";
 
@@ -110,6 +111,7 @@ export function StockAiSection({ symbol }: StockAiSectionProps) {
           <AiMarkdown html={simpleMarkdownToHtml(markdown)} />
         </CardContent>
       </Card>
+      <InvestmentDisclaimer />
     </div>
   );
 }

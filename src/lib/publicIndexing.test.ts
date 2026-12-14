@@ -40,6 +40,13 @@ test("sitemap lists public pages on the canonical origin", () => {
     assert.ok(urls.includes("https://vrozex.com/about"));
     assert.ok(urls.includes("https://vrozex.com/stock"));
     assert.ok(urls.includes("https://vrozex.com/reads"));
+    assert.ok(urls.includes("https://vrozex.com/terms"));
+    assert.ok(urls.includes("https://vrozex.com/privacy"));
+    assert.ok(urls.includes("https://vrozex.com/cookies"));
+    assert.ok(urls.includes("https://vrozex.com/disclaimer"));
+    assert.equal(urls.includes("https://vrozex.com/account"), false);
+    const terms = entries.find((entry) => entry.url.endsWith("/terms"));
+    assert.ok(terms?.lastModified instanceof Date);
     assert.ok(urls.includes("https://vrozex.com/superinvestors/warren-buffett"));
     for (const read of SEED_READS) {
       assert.equal(urls.includes(`https://vrozex.com/reads/${read.slug}`), false, read.slug);

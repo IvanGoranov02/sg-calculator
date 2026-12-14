@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { DeferredVideo } from "@/components/reads/DeferredVideo";
 import type { ReadBlock } from "@/lib/reads";
 
 /** Tiny inline formatter: **bold**, *italic*, [text](https://link). Everything else is plain text. */
@@ -152,14 +153,7 @@ export function ReadBlocks({ blocks }: { blocks: ReadBlock[] }) {
               <figure key={i} className="my-10">
                 <div className="aspect-video overflow-hidden rounded-2xl border border-border bg-black shadow-card">
                   {v?.kind === "iframe" ? (
-                    <iframe
-                      src={v.src}
-                      title={b.caption ?? "Video"}
-                      className="size-full"
-                      loading="lazy"
-                      allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
-                      allowFullScreen
-                    />
+                    <DeferredVideo src={v.src} title={b.caption ?? "Video"} />
                   ) : v?.kind === "file" ? (
                     <video src={v.src} controls preload="metadata" className="size-full" />
                   ) : (

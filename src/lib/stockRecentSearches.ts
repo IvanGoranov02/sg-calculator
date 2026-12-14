@@ -1,4 +1,5 @@
-const STORAGE_KEY = "sg-stock-recent-v1";
+export const STOCK_RECENT_STORAGE_KEY = "sg-stock-recent-v1";
+const STORAGE_KEY = STOCK_RECENT_STORAGE_KEY;
 export const RECENT_STOCK_SEARCH_MAX = 8;
 
 export const RECENT_STOCK_SEARCH_CHANGED_EVENT = "sg-stock-recent-changed";
