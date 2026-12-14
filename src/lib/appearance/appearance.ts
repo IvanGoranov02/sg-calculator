@@ -131,6 +131,11 @@ export function stampAppearance(appearance: Appearance, at = new Date()): Appear
   return { ...appearance, updatedAt: at.toISOString() };
 }
 
+/** True when the stored account copy is newer than an incoming write. */
+export function shouldKeepStoredAppearance(stored: Appearance | null, incoming: Appearance): boolean {
+  return Boolean(stored?.updatedAt && incoming.updatedAt && stored.updatedAt > incoming.updatedAt);
+}
+
 export function appearanceContentKey(appearance: Appearance): string {
   const rest: Omit<Appearance, "updatedAt"> & { updatedAt?: string | null } = { ...appearance };
   delete rest.updatedAt;

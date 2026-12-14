@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   appearanceContentKey,
@@ -35,11 +35,11 @@ export function AppearanceSync() {
   const { status } = useSession();
   const { appearance, replaceAppearance } = usePreferences();
   const synced = useRef<string | null>(null);
-  const ready = useRef(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (status !== "authenticated") {
-      ready.current = false;
+      setReady(false);
       synced.current = null;
       return;
     }
@@ -68,7 +68,7 @@ export function AppearanceSync() {
       } catch {
         /* localStorage remains the source of truth */
       } finally {
-        if (!cancel) ready.current = true;
+        if (!cancel) setReady(true);
       }
     })();
     return () => {
@@ -77,7 +77,7 @@ export function AppearanceSync() {
   }, [replaceAppearance, status]);
 
   useEffect(() => {
-    if (status !== "authenticated" || !ready.current) return;
+    if (status !== "authenticated" || !ready) return;
     const key = appearanceContentKey(appearance);
     if (synced.current === key) return;
     const timer = window.setTimeout(() => {
@@ -88,7 +88,7 @@ export function AppearanceSync() {
       });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [appearance, status]);
+  }, [appearance, ready, status]);
 
   return null;
 }

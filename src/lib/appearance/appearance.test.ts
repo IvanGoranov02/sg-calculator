@@ -8,6 +8,7 @@ import {
   DEFAULT_APPEARANCE,
   normalizeAppearance,
   parseAppearance,
+  shouldKeepStoredAppearance,
   snapFontScale,
 } from "@/lib/appearance/appearance";
 import { cssVarsForAppearance } from "@/lib/appearance/apply";
@@ -93,6 +94,15 @@ describe("appearance parsing", () => {
     assert.equal(snapFontScale(0.9), 0.875);
     assert.equal(snapFontScale(1.13), 1.125);
     assert.equal(snapFontScale(120), 1.2);
+  });
+
+  it("keeps a stored appearance when a later write is older", () => {
+    const stored = normalizeAppearance({ theme: "nord", updatedAt: "2026-12-14T12:00:00.000Z" });
+    const older = normalizeAppearance({ theme: "light", updatedAt: "2026-12-14T11:00:00.000Z" });
+    const newer = normalizeAppearance({ theme: "sepia", updatedAt: "2026-12-14T13:00:00.000Z" });
+    assert.equal(shouldKeepStoredAppearance(stored, older), true);
+    assert.equal(shouldKeepStoredAppearance(stored, newer), false);
+    assert.equal(shouldKeepStoredAppearance(null, older), false);
   });
 
   it("ignores updatedAt when comparing content", () => {

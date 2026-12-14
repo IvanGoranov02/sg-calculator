@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { appearanceFromUnknown, normalizeAppearance } from "@/lib/appearance/appearance";
+import { appearanceFromUnknown, normalizeAppearance, shouldKeepStoredAppearance } from "@/lib/appearance/appearance";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -48,6 +48,14 @@ export async function PUT(request: Request) {
 
   const appearance = normalizeAppearance(raw);
   try {
+    const existing = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { appearance: true },
+    });
+    const stored = appearanceFromUnknown(existing?.appearance);
+    if (shouldKeepStoredAppearance(stored, appearance)) {
+      return Response.json({ appearance: stored });
+    }
     await prisma.user.update({
       where: { id: userId },
       data: { appearance },
