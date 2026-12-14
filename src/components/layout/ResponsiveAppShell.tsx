@@ -9,8 +9,8 @@ import { SIDEBAR_OPEN_WIDTH, SIDEBAR_RAIL_WIDTH, Sidebar } from "@/components/la
 import { TopHeader } from "@/components/layout/TopHeader";
 import { StockQuickViewProvider } from "@/components/stock/StockQuickView";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
+import { SIDEBAR_PINNED_KEY } from "@/lib/preferences/preferences";
 
-const SIDEBAR_PINNED_KEY = "sg-sidebar-pinned-v3";
 const PIN_EVENT = "sg-sidebar-pinned";
 
 function readPinned(): boolean {
@@ -123,13 +123,13 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopHeader />
-        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] [@media(max-height:500px)]:pb-[calc(3.25rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 sm:pt-6 lg:py-6 lg:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-clip px-4 pb-[calc(12rem+env(safe-area-inset-bottom,0px))] [@media(max-height:500px)]:pb-[calc(3.25rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 sm:pt-6 lg:py-6 lg:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           {/* Keyed by route so content gently animates in on each navigation. */}
           <div key={pathname} className="animate-page-in">
             {children}
           </div>
         </main>
-        <SiteFooter className="hidden min-h-9 shrink-0 border-t border-border bg-background py-2 lg:flex" />
+        <SiteFooter className="hidden shrink-0 border-t border-border bg-background py-2 lg:flex" />
       </div>
 
       {/* Phones: the sidebar footer is inside the drawer, so the studio link sits above the tab bar. */}

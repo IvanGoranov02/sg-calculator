@@ -35,6 +35,7 @@ import {
   type DividendGrowthInputs,
 } from "@/lib/dividendGrowth";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/format";
+import { InvestmentDisclaimer } from "@/components/legal/InvestmentDisclaimer";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { cn } from "@/lib/utils";
 import type { DividendSeed } from "@/lib/yahooDividendSeed";
@@ -204,6 +205,7 @@ export function DividendCalculator({ seed }: Props) {
         <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
           {t("dividendCalc.title")}
         </h1>
+        <InvestmentDisclaimer className="mt-2 max-w-3xl" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">

@@ -1,6 +1,8 @@
 export const THEME_STORAGE_KEY = "sg-theme-v1";
 export const DISPLAY_CURRENCY_STORAGE_KEY = "sg-stock-price-ccy-v1";
 export const DATE_FORMAT_STORAGE_KEY = "sg-date-format-v1";
+/** Desktop sidebar pin. Kept here so the legal inventory can name the real key. */
+export const SIDEBAR_PINNED_KEY = "sg-sidebar-pinned-v3";
 
 export type AppTheme = "light" | "dark";
 export type DisplayCurrency = "usd" | "eur";

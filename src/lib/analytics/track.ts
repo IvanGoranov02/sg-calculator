@@ -1,6 +1,13 @@
 "use client";
 
 import type { IncomingEvent } from "@/lib/analytics/classify";
+import {
+  ANALYTICS_OPTOUT_KEY,
+  ANALYTICS_SESSION_KEY,
+  ANALYTICS_VISITOR_KEY,
+  CONSENT_STORAGE_KEY,
+  consentAllowsStatistics,
+} from "@/lib/consent";
 
 /**
  * Browser side of site statistics. Events are queued and sent in small batches; nothing here can
@@ -8,9 +15,9 @@ import type { IncomingEvent } from "@/lib/analytics/classify";
  * not counted either.
  */
 
-const VISITOR_KEY = "sg.analytics.visitor";
-const SESSION_KEY = "sg.analytics.session";
-const OPT_OUT_KEY = "sg.analytics.optout";
+const VISITOR_KEY = ANALYTICS_VISITOR_KEY;
+const SESSION_KEY = ANALYTICS_SESSION_KEY;
+const OPT_OUT_KEY = ANALYTICS_OPTOUT_KEY;
 /** A new visit starts after 30 minutes without activity. */
 const SESSION_IDLE_MS = 30 * 60_000;
 
@@ -74,12 +81,17 @@ function optedOut(): boolean {
   return read(OPT_OUT_KEY) === "1";
 }
 
+/** Statistics ids are written only after an explicit opt-in. */
+function statisticsAllowed(): boolean {
+  return consentAllowsStatistics(read(CONSENT_STORAGE_KEY)) && !optedOut();
+}
+
 function flush(useBeacon = false) {
   if (timer != null) {
     window.clearTimeout(timer);
     timer = null;
   }
-  if (queue.length === 0 || optedOut()) {
+  if (queue.length === 0 || !statisticsAllowed()) {
     queue = [];
     return;
   }
@@ -102,7 +114,7 @@ function flush(useBeacon = false) {
 }
 
 function enqueue(ev: IncomingEvent, now = false) {
-  if (typeof window === "undefined" || optedOut()) return;
+  if (typeof window === "undefined" || !statisticsAllowed()) return;
   queue.push(ev);
   if (now || queue.length >= 20) flush();
   else if (timer == null) timer = window.setTimeout(() => flush(), 4000);

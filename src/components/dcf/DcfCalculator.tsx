@@ -16,6 +16,7 @@ import {
   validateEpsModelInputs,
 } from "@/lib/epsModel";
 import { formatCurrency, formatPercent } from "@/lib/format";
+import { InvestmentDisclaimer } from "@/components/legal/InvestmentDisclaimer";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import type { DcfSeed } from "@/lib/yahooDcfSeed";
 import { cn } from "@/lib/utils";
@@ -127,6 +128,7 @@ function DcfEmptyState() {
     <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:gap-6">
       <div className="space-y-1">
         <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{t("dcf.title")}</h1>
+        <InvestmentDisclaimer />
         <p className="text-sm text-muted-foreground">{t("dcf.pickTicker")}</p>
       </div>
       <StockLandingSearch
@@ -202,6 +204,7 @@ function DcfCalculatorForm({ ticker, seed }: DcfCalculatorProps) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:gap-6">
       <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{t("dcf.title")}</h1>
+      <InvestmentDisclaimer />
       {!seed ? (
         <p className="text-sm text-amber-200/90">{t("dcf.noSeed", { ticker })}</p>
       ) : null}

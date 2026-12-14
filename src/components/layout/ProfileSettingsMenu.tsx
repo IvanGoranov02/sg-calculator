@@ -145,6 +145,18 @@ function ProfileSettingsPanel() {
             variant="outline"
             size="sm"
             className="w-full justify-start"
+            nativeButton={false}
+            render={<Link href="/account" />}
+          >
+            {t("legalUi.accountTitle")}
+          </Button>
+        ) : null}
+        {user ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full justify-start"
             onClick={() => {
               clearPortfolioRelatedClientCachesOnSignOut();
               void signOut({ callbackUrl: "/dashboard" });

@@ -4,6 +4,8 @@ import { Geist_Mono, Inter } from "next/font/google";
 import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
 import { VercelInsights } from "@/components/analytics/VercelInsights";
 import { AuthSessionProvider } from "@/components/auth/AuthSessionProvider";
+import { CookieConsent } from "@/components/legal/CookieConsent";
+import { TermsAcceptanceGate } from "@/components/legal/TermsAcceptanceGate";
 import { SiteContentRuntime } from "@/components/editor/SiteContentRuntime";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { PreferencesProvider } from "@/lib/preferences/PreferencesProvider";
@@ -74,6 +76,8 @@ export default function RootLayout({
               <SiteContentRuntime />
               <AnalyticsTracker />
               <VercelInsights />
+              <CookieConsent />
+              <TermsAcceptanceGate />
             </AuthSessionProvider>
           </PreferencesProvider>
         </LocaleProvider>
