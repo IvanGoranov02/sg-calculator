@@ -27,6 +27,14 @@ export const messages: Record<AppLocale, MessageDict> = {
       reads: "Notes on companies and filings.",
       dashboard: "Market pulse, news, and a watchlist snapshot.",
     },
+    about: {
+      title: "About",
+      lead: "vrozex builds this investing app for portfolios, dividends, and stock analysis.",
+      studioTitle: "vrozex studio",
+      studioBody:
+        "The same brand also builds websites, online booking and ordering systems, and custom software for small businesses in Bulgaria.",
+      cta: "Visit vrozex studio",
+    },
     nav: {
       dashboard: "Dashboard",
       reads: "Reads",
@@ -39,7 +47,8 @@ export const messages: Record<AppLocale, MessageDict> = {
       portfolio: "Portfolio",
       superinvestors: "Superinvestors",
       brandTitle: "vrozex",
-      studioLink: "A Vrozex app",
+      about: "About",
+      studioLink: "Made by vrozex studio",
       footer: "Data for illustration only",
     },
     mobileNav: {
@@ -72,6 +81,7 @@ export const messages: Record<AppLocale, MessageDict> = {
       dateFormat: "Date format",
       dateFormatDmy: "DD/MM/YYYY",
       dateFormatMdy: "MM/DD/YYYY",
+      studioPrompt: "Need a website for your business? vrozex studio",
     },
     login: {
       title: "Sign in",
@@ -1026,6 +1036,14 @@ export const messages: Record<AppLocale, MessageDict> = {
       reads: "Бележки за компании и отчети.",
       dashboard: "Пазар, новини и списък за наблюдение.",
     },
+    about: {
+      title: "За нас",
+      lead: "vrozex прави това приложение за портфолио, дивиденти и анализ на акции.",
+      studioTitle: "vrozex studio",
+      studioBody:
+        "Същата марка прави и сайтове, системи за онлайн резервации и поръчки и софтуер по поръчка за малкия бизнес в България.",
+      cta: "Към vrozex studio",
+    },
     nav: {
       dashboard: "Табло",
       reads: "Четива",
@@ -1038,7 +1056,8 @@ export const messages: Record<AppLocale, MessageDict> = {
       portfolio: "Портфолио",
       superinvestors: "Суперинвеститори",
       brandTitle: "vrozex",
-      studioLink: "Приложение на Vrozex",
+      about: "За нас",
+      studioLink: "Направено от vrozex studio",
       footer: "Данни само за илюстрация",
     },
     mobileNav: {
@@ -1071,6 +1090,7 @@ export const messages: Record<AppLocale, MessageDict> = {
       dateFormat: "Формат на датата",
       dateFormatDmy: "ДД/ММ/ГГГГ",
       dateFormatMdy: "ММ/ДД/ГГГГ",
+      studioPrompt: "Сайтове и софтуер за бизнеса — vrozex studio",
     },
     login: {
       title: "Вход",
