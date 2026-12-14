@@ -12,6 +12,7 @@ import {
   ListPlus,
   Pin,
   PinOff,
+  Settings,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -47,6 +48,7 @@ const nav = [
   { href: "/portfolio", labelKey: "nav.portfolio" as const, icon: Briefcase },
   { href: "/events", labelKey: "nav.events" as const, icon: CalendarClock },
   { href: "/superinvestors", labelKey: "nav.superinvestors" as const, icon: Users },
+  { href: "/settings", labelKey: "nav.settings" as const, icon: Settings },
 ];
 
 /** Rail and open widths; icons sit at the same x in both, so only the labels appear. */

@@ -108,7 +108,7 @@ export function CookieConsent() {
           <fieldset className="mt-3 space-y-2">
             <legend className="sr-only">{t("legalUi.consentChoose")}</legend>
             <label className="flex items-start gap-2 text-xs leading-relaxed">
-              <input type="checkbox" checked disabled className="mt-0.5" />
+              <input type="checkbox" checked disabled className="mt-0.5 accent-primary" />
               <span>
                 <span className="font-medium text-foreground">{t("legalUi.consentNecessary")}</span>
                 <span className="mt-0.5 block text-muted-foreground">{t("legalUi.consentNecessaryHint")}</span>
@@ -119,7 +119,7 @@ export function CookieConsent() {
                 type="checkbox"
                 checked={statistics}
                 onChange={(event) => setStatistics(event.target.checked)}
-                className="mt-0.5"
+                className="mt-0.5 accent-primary"
               />
               <span>
                 <span className="font-medium text-foreground">{t("legalUi.consentStatistics")}</span>

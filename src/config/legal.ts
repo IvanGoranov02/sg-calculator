@@ -5,6 +5,7 @@
  * Do not invent them. The pages render a field only when it is non-empty.
  */
 
+import { APPEARANCE_STORAGE_KEY } from "@/lib/appearance/appearance";
 import { EVENTS_TAB_TTL_CACHE_KEY } from "@/lib/eventsTabTtlCache";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/messages";
 import {
@@ -222,8 +223,20 @@ export const STORAGE_ITEMS: readonly StorageItem[] = [
     provider: "vrozex",
     category: "necessary",
     requiresConsent: false,
-    purposeEn: "Remembers light or dark appearance.",
-    purposeBg: "Помни светлия или тъмния изглед.",
+    purposeEn: "Legacy light or dark flag, so an older visit still opens in the right mode.",
+    purposeBg: "Стар запис за светъл или тъмен режим, за да се отвори правилно и по-старо посещение.",
+    durationEn: "Until you clear site data",
+    durationBg: "Докато изчистите данните за сайта",
+  },
+  {
+    id: "appearance",
+    name: APPEARANCE_STORAGE_KEY,
+    kind: "localStorage",
+    provider: "vrozex",
+    category: "necessary",
+    requiresConsent: false,
+    purposeEn: "Remembers the theme, type size, accent, density, background, and motion choices. Needed for the site to look the way you set it.",
+    purposeBg: "Помни темата, размера на текста, акцента, плътността, фона и движението. Нужен е, за да изглежда сайтът както сте го настроили.",
     durationEn: "Until you clear site data",
     durationBg: "Докато изчистите данните за сайта",
   },

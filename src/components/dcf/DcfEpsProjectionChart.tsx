@@ -14,6 +14,7 @@ import {
 } from "recharts";
 
 import { epsModelChartLabel, type EpsModelChartPoint } from "@/lib/epsModel";
+import { chartTooltipProps } from "@/lib/chartTooltip";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 
@@ -60,13 +61,7 @@ export function DcfEpsProjectionChart({ points, horizonYears }: DcfEpsProjection
           <Tooltip
             formatter={(v) => formatCurrency(Number(v))}
             labelFormatter={(label) => String(label)}
-            contentStyle={{
-              background: "rgba(9,9,11,0.95)",
-              border: "1px solid var(--border)",
-              borderRadius: 8,
-              fontSize: 12,
-            }}
-            labelStyle={{ color: "var(--muted-foreground)" }}
+            {...chartTooltipProps}
           />
           <Legend
             verticalAlign="top"

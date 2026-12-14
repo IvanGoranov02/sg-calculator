@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { GrowthPillsGroup } from "@/components/stock/GrowthPillsRow";
 import { track } from "@/lib/analytics/track";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { chartTooltipProps } from "@/lib/chartTooltip";
 import { formatCurrencyCompact, formatPercent } from "@/lib/format";
 import { computeGrowthPills, type GrowthPillsEntry } from "@/lib/growthPills";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
@@ -211,13 +212,7 @@ export function SegmentsSection({ data }: { data: StockAnalysisBundle }) {
                   formatter={((v: number) => formatCurrencyCompact(Number(v))) as never}
                   labelFormatter={(label) => titleByLabel.get(String(label)) ?? String(label)}
                   cursor={{ fill: "var(--muted)", fillOpacity: 0.3 }}
-                  contentStyle={{
-                    background: "rgba(9,9,11,0.95)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                  labelStyle={{ color: "var(--muted-foreground)" }}
+                  {...chartTooltipProps}
                 />
                 {shown.map((s) => (
                   <Bar key={s.name} dataKey={s.name} name={s.name} stackId="rev" fill={s.color} isAnimationActive={false} />

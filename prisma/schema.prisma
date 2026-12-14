@@ -45,6 +45,8 @@ model User {
   termsAcceptedAt       DateTime?
   /** Terms version string accepted, for example "2026-12-14". */
   termsVersion          String?
+  /// UI appearance (theme, type size, accent). Null until the signed-in user saves settings.
+  appearance            Json?
   accounts              Account[]
   sessions              Session[]
   watchlistSymbols      WatchlistSymbol[]

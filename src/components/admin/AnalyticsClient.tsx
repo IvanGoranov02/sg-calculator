@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { chartTooltipProps } from "@/lib/chartTooltip";
 import type { AnalyticsReport, UserTimelineEvent } from "@/lib/analytics/store";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { cn } from "@/lib/utils";
@@ -255,10 +256,7 @@ export function AnalyticsClient() {
     return Array.from({ length: 24 }, (_, h) => ({ label: String(h).padStart(2, "0"), views: m.get(h) ?? 0 }));
   }, [report]);
 
-  const tooltipStyle = {
-    contentStyle: { background: "rgba(9,9,11,0.95)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 },
-    labelStyle: { color: "var(--muted-foreground)" },
-  };
+  const tooltipStyle = chartTooltipProps;
 
   return (
     <div className="flex flex-col gap-6">

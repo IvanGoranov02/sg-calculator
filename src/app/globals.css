@@ -7,7 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--app-font-sans);
+  --spacing: var(--app-spacing);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -49,6 +50,10 @@
 }
 
 :root {
+  --app-font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --app-spacing: 0.25rem;
+  --bg-intensity: 40;
+  color-scheme: light;
   /* Light: cool blue-grey canvas, white cards, indigo-blue brand (Snowball-style). */
   --background: #eef1f7;
   --foreground: #1c2033;
@@ -56,24 +61,25 @@
   --card-foreground: #1c2033;
   --popover: #ffffff;
   --popover-foreground: #1c2033;
-  --primary: #4f7be8;
+  /* Primary is a step deeper than the original brand blue so white button text clears WCAG AA. */
+  --primary: #3e69d6;
   --primary-foreground: #ffffff;
   --secondary: #e3e8f3;
   --secondary-foreground: #2a3050;
   --muted: #e6eaf4;
-  --muted-foreground: #667090;
+  --muted-foreground: #5c6784;
   --accent: #e1e8fb;
   --accent-foreground: #2b4aa8;
-  --destructive: #dc4a4a;
+  --destructive: #c23333;
   --border: #d5dbe9;
   --input: #cbd3e4;
-  --ring: #7f9df0;
-  --chart-1: #4f7be8;
+  --ring: #3e69d6;
+  --chart-1: #3e69d6;
   --chart-2: #22b8cf;
   --chart-3: #8b6cf0;
   --chart-4: #2fb67c;
   --chart-5: #f0a23b;
-  --series-green: #1f9d6b;
+  --series-green: #0e7a53;
   --series-blue: #3d6fd9;
   --series-violet: #6f4fd6;
   --series-amber: #d4950a;
@@ -84,7 +90,7 @@
   --series-orange: #e2701a;
   --series-lime: #2aa957;
   --series-slate: #64748b;
-  --series-red: #dc4646;
+  --series-red: #c23333;
   --series-sky: #2799c9;
   --series-purple: #9a55e0;
   --series-fuchsia: #c24fd6;
@@ -95,30 +101,31 @@
   --radius: 0.75rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #1c2033;
-  --sidebar-primary: #4f7be8;
+  --sidebar-primary: #3e69d6;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #e5ecfd;
   --sidebar-accent-foreground: #2b4aa8;
   --sidebar-border: #d5dbe9;
-  --sidebar-ring: #7f9df0;
+  --sidebar-ring: #3e69d6;
   --shadow-card: 0 1px 2px rgba(28, 32, 51, 0.05), 0 8px 24px -12px rgba(28, 32, 51, 0.16);
-  /* Gain / loss / warning shades readable on light surfaces. */
-  --color-emerald-300: #0f9a68;
-  --color-emerald-400: #14a370;
-  --color-emerald-500: #1fb47c;
-  --color-emerald-600: #14966a;
+  /* Gain / loss / warning shades. Darkened just enough for WCAG AA text on white and the canvas. */
+  --color-emerald-300: #0c6e4a;
+  --color-emerald-400: #0e7a53;
+  --color-emerald-500: #127a52;
+  --color-emerald-600: #0c6e4a;
   --color-emerald-950: #dff5ea;
-  --color-red-300: #c93a3a;
-  --color-red-400: #d94646;
-  --color-red-500: #e25555;
-  --color-amber-300: #b9740a;
-  --color-amber-400: #c8800c;
-  --color-amber-500: #e09418;
+  --color-red-300: #be3030;
+  --color-red-400: #c23333;
+  --color-red-500: #b91c1c;
+  --color-amber-300: #92400e;
+  --color-amber-400: #9a3412;
+  --color-amber-500: #7c2d12;
   --color-amber-950: #fbeed6;
   --color-sky-400: #2b8fd6;
 }
 
 .dark {
+  color-scheme: dark;
   /* Dark: deep midnight blue with real colour depth - navy canvas, lifted blue cards, vivid accents. */
   --background: #0f1729;
   --foreground: #e9eefb;
@@ -178,7 +185,7 @@
   --color-emerald-950: #0f3a35;
   --color-red-300: #ffa3ad;
   --color-red-400: #ff7a8a;
-  --color-red-500: #f4546a;
+  --color-red-500: #f76b80;
   --color-amber-300: #fcd581;
   --color-amber-400: #fbbf4d;
   --color-amber-500: #f4a62a;
@@ -186,15 +193,61 @@
   --color-sky-400: #4cc3f5;
 }
 
-.dark body {
+.dark [data-slot="card"] {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 55%);
+}
+
+html[data-theme="contrast"] [data-slot="card"] {
+  background-image: none;
+}
+
+/* No-JS / pre-script fallback. Intensity 40 matches these stops. */
+html:not([data-bg]) body {
+  background-image:
+    radial-gradient(1100px 520px at 85% -10%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 70%),
+    radial-gradient(900px 480px at -10% 0%, color-mix(in oklab, var(--chart-3) 7%, transparent), transparent 70%);
+}
+
+html.dark:not([data-bg]) body {
   background-image:
     radial-gradient(1200px 600px at 88% -12%, rgba(91, 140, 255, 0.16), transparent 70%),
     radial-gradient(900px 520px at -8% 4%, rgba(154, 132, 255, 0.11), transparent 70%),
     radial-gradient(900px 500px at 50% 115%, rgba(34, 211, 238, 0.07), transparent 70%);
 }
 
-.dark [data-slot="card"] {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 55%);
+html[data-bg="solid"] body {
+  background-image: none;
+}
+
+html[data-bg="gradient"] body {
+  background-image:
+    radial-gradient(1100px 520px at 85% -10%, color-mix(in oklab, var(--primary) calc(var(--bg-intensity) * 0.225%), transparent), transparent 70%),
+    radial-gradient(900px 480px at -10% 0%, color-mix(in oklab, var(--chart-3) calc(var(--bg-intensity) * 0.175%), transparent), transparent 70%);
+}
+
+html.dark[data-bg="gradient"] body {
+  background-image:
+    radial-gradient(1200px 600px at 88% -12%, color-mix(in oklab, var(--primary) calc(var(--bg-intensity) * 0.4%), transparent), transparent 70%),
+    radial-gradient(900px 520px at -8% 4%, color-mix(in oklab, var(--chart-3) calc(var(--bg-intensity) * 0.275%), transparent), transparent 70%),
+    radial-gradient(900px 500px at 50% 115%, color-mix(in oklab, var(--series-cyan) calc(var(--bg-intensity) * 0.175%), transparent), transparent 70%);
+}
+
+html[data-bg="pattern"] body {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in oklab, var(--foreground) calc(var(--bg-intensity) * 0.12%), transparent) 1px,
+    transparent 0
+  );
+  background-size: 16px 16px;
+  background-attachment: scroll;
+}
+
+html[data-font="system"] {
+  --app-font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+}
+
+html[data-density="compact"] {
+  --app-spacing: 0.21875rem;
 }
 
 @layer base {
@@ -203,10 +256,7 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    background-image:
-      radial-gradient(1100px 520px at 85% -10%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 70%),
-      radial-gradient(900px 480px at -10% 0%, color-mix(in oklab, var(--chart-3) 7%, transparent), transparent 70%);
-    background-attachment: fixed;
+    background-attachment: scroll;
   }
   h1, h2, h3 {
     letter-spacing: -0.015em;
@@ -250,16 +300,25 @@
   }
 }
 
-/* Respect users who prefer less motion: disable all animations/transitions. */
+/* System preference, unless the user explicitly turns motion back on. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-reduce-motion="off"]) *,
+  html:not([data-reduce-motion="off"]) *::before,
+  html:not([data-reduce-motion="off"]) *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+html[data-reduce-motion="on"] *,
+html[data-reduce-motion="on"] *::before,
+html[data-reduce-motion="on"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }
 /* Superinvestors: bars that grow in, lines that draw, cards that rise in turn. */
 @layer utilities {
@@ -290,10 +349,54 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-bar-grow,
-  .animate-draw,
-  .animate-rise {
+  html:not([data-reduce-motion="off"]) .animate-bar-grow,
+  html:not([data-reduce-motion="off"]) .animate-draw,
+  html:not([data-reduce-motion="off"]) .animate-rise {
     animation: none;
     stroke-dashoffset: 0;
   }
+}
+
+html[data-reduce-motion="on"] .animate-bar-grow,
+html[data-reduce-motion="on"] .animate-draw,
+html[data-reduce-motion="on"] .animate-rise {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+@media (min-width: 1024px) {
+  html[data-bg="gradient"] body,
+  html:not([data-bg]) body {
+    background-attachment: fixed;
+  }
+}
+
+/* Chart chrome follows the active tokens, including tooltips that use the default renderer. */
+.recharts-default-tooltip {
+  background-color: var(--popover) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.5rem !important;
+  color: var(--popover-foreground) !important;
+}
+
+.recharts-tooltip-label,
+.recharts-tooltip-item {
+  color: var(--popover-foreground) !important;
+}
+
+.recharts-cartesian-axis-tick text {
+  fill: var(--muted-foreground);
+}
+
+.recharts-cartesian-grid line {
+  stroke: var(--border);
+}
+
+.recharts-legend-item-text {
+  color: var(--foreground) !important;
+}
+
+[data-slot="dialog-backdrop"],
+.bg-scrim {
+  background-color: color-mix(in oklab, black 55%, var(--background));
 }

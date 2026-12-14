@@ -19,6 +19,7 @@ import {
   VERCEL_ATTRIBUTION_KEY,
 } from "@/lib/consent";
 import { EVENTS_TAB_TTL_CACHE_KEY } from "@/lib/eventsTabTtlCache";
+import { APPEARANCE_STORAGE_KEY } from "@/lib/appearance/appearance";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/messages";
 import { PORTFOLIO_DIVIDENDS_DAY_CACHE_KEY } from "@/lib/portfolioDividendsDayCache";
 import { PORTFOLIO_HOLDINGS_TTL_CACHE_KEY } from "@/lib/portfolioHoldingsTtlCache";
@@ -52,6 +53,7 @@ test("storage inventory names the keys the app actually uses", () => {
   for (const key of [
     LOCALE_STORAGE_KEY,
     THEME_STORAGE_KEY,
+    APPEARANCE_STORAGE_KEY,
     DISPLAY_CURRENCY_STORAGE_KEY,
     DATE_FORMAT_STORAGE_KEY,
     SIDEBAR_PINNED_KEY,

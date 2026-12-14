@@ -15,6 +15,7 @@ import {
 } from "recharts";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { chartTooltipProps } from "@/lib/chartTooltip";
 import type { GuruFocusDcfYearPoint } from "@/lib/dcf";
 import { formatCurrency, formatCurrencyCompact, formatPercent } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
@@ -175,12 +176,7 @@ export function DcfProjectionCharts({
               <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" tickFormatter={(v) => formatCurrencyCompact(Number(v))} />
               <Tooltip
                 formatter={(v) => formatCurrency(Number(v))}
-                contentStyle={{
-                  background: "rgba(9,9,11,0.95)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 6,
-                  fontSize: 12,
-                }}
+                {...chartTooltipProps}
               />
               <Bar dataKey="value" radius={[4, 4, 0, 0]} />
             </BarChart>

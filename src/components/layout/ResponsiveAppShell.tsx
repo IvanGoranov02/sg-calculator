@@ -106,7 +106,7 @@ export function ResponsiveAppShell({ children }: ResponsiveAppShellProps) {
         <>
           <button
             type="button"
-            className="fixed inset-0 z-40 bg-black/70 lg:hidden"
+            className="bg-scrim fixed inset-0 z-40 lg:hidden"
             aria-label={t("header.closeMenu")}
             onClick={closeMobileNav}
           />
