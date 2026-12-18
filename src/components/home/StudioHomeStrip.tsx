@@ -12,7 +12,7 @@ export function StudioHomeStrip() {
   return (
     <section
       aria-labelledby="studio-home-strip-heading"
-      className="mt-6 rounded-2xl border border-orange-400/30 bg-gradient-to-r from-orange-500/10 via-orange-500/[0.04] to-transparent p-5 sm:p-6"
+      className="rounded-2xl border border-orange-400/30 bg-gradient-to-r from-orange-500/10 via-orange-500/[0.04] to-transparent p-5 sm:p-6"
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
