@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUpRight,
   BookOpen,
   Briefcase,
   CalendarClock,
@@ -23,6 +24,7 @@ import { useSession } from "next-auth/react";
 import { VrozexMark, VrozexWordmark } from "@/components/brand/VrozexWordmark";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { cn } from "@/lib/utils";
+import { vrozexStudioUrl } from "@/lib/studio";
 
 type SidebarProps = {
   className?: string;
@@ -48,7 +50,7 @@ const nav = [
   { href: "/portfolio", labelKey: "nav.portfolio" as const, icon: Briefcase },
   { href: "/events", labelKey: "nav.events" as const, icon: CalendarClock },
   { href: "/superinvestors", labelKey: "nav.superinvestors" as const, icon: Users },
-  { href: "/settings", labelKey: "nav.settings" as const, icon: Settings },
+
 ];
 
 /** Rail and open widths; icons sit at the same x in both, so only the labels appear. */
@@ -154,8 +156,44 @@ export function Sidebar({ className, collapsed = false, pinned = false, onToggle
             <ShieldCheck className="size-4 shrink-0 opacity-90" aria-hidden />
             {label(t("admin.link"))}
           </Link>
+      
         ) : null}
       </nav>
+            <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-1.5">
+              <a
+                href={vrozexStudioUrl("invest_sidebar")}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={collapsed ? "Studio" : undefined}
+                aria-label="Studio"
+                className="flex min-h-9 items-center gap-3 rounded-lg py-2 pl-5 pr-2 text-xs font-medium text-orange-600 transition-colors hover:bg-orange-500/10 hover:text-orange-700 dark:text-orange-300 dark:hover:text-orange-200"
+              >
+                <VrozexMark decorative className="size-4 shrink-0" />
+                {label("Studio")}
+                <ArrowUpRight
+                  className={cn(
+                    "ml-auto size-3.5 shrink-0 opacity-60 transition-opacity duration-150",
+                    collapsed && "opacity-0",
+                  )}
+                  aria-hidden
+                />
+              </a>
+              <Link
+                href="/settings"
+                title={collapsed ? t("nav.settings") : undefined}
+                aria-label={t("nav.settings")}
+                onClick={() => onNavigate?.()}
+                className={cn(
+                  "flex min-h-9 items-center gap-3 rounded-lg py-2 pl-5 pr-2 text-xs font-medium transition-colors",
+                  pathname === "/settings" || pathname.startsWith("/settings/")
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                )}
+              >
+                <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
+                {label(t("nav.settings"))}
+              </Link>
+            </div>
       <div
         className={cn(
           "whitespace-nowrap border-t border-border p-2 text-[10px] leading-snug text-muted-foreground transition-opacity duration-150",
