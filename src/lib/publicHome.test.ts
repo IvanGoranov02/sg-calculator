@@ -130,4 +130,15 @@ test("source does not hard-code a personal name", () => {
     if (NAME.test(text)) hits.push(file.slice(root.length + 1));
   }
   assert.deepEqual(hits, []);
+});  
+test("sidebar studio link uses its own referral campaign", () => {
+  assert.equal(
+    vrozexStudioUrl("invest_sidebar"),
+    "https://web.vrozex.com/?utm_source=vrozex.com&utm_medium=referral&utm_campaign=invest_sidebar",
+  );
+  const sidebar = readFileSync(join(root, "src/components/layout/Sidebar.tsx"), "utf8");
+  assert.match(sidebar, /vrozexStudioUrl\("invest_sidebar"\)/);
+  assert.match(sidebar, /label\("Studio"\)/);
+  const publicHome = readFileSync(join(root, "src/components/home/PublicHome.tsx"), "utf8");
+  assert.doesNotMatch(publicHome, /StudioHomeStrip/);
 });
