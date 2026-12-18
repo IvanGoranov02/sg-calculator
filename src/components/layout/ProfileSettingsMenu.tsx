@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { UserRound } from "lucide-react";
+import { ChevronDown, UserRound } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
@@ -19,7 +19,6 @@ import { Separator } from "@/components/ui/separator";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { clearPortfolioRelatedClientCachesOnSignOut } from "@/lib/invalidatePortfolioRelatedClientCaches";
 import type { ThemeId } from "@/lib/appearance/themes";
-import { vrozexStudioUrl } from "@/lib/studio";
 import { usePreferences } from "@/lib/preferences/PreferencesProvider";
 import type { DateFormat, DisplayCurrency } from "@/lib/preferences/preferences";
 import { cn } from "@/lib/utils";
@@ -199,14 +198,6 @@ function ProfileSettingsPanel() {
             {t("header.signIn")}
           </Button>
         )}
-        <a
-          href={vrozexStudioUrl("invest_settings")}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-0.5 text-xs leading-snug text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-        >
-          {t("settings.studioPrompt")}
-        </a>
       </div>
     </div>
   );
@@ -225,7 +216,7 @@ export function ProfileSettingsMenu() {
     <Popover>
       <PopoverTrigger
         aria-label={t("settings.openMenu")}
-        className="inline-flex shrink-0 rounded-full outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="inline-flex shrink-0 rounded-full outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/50 items-center gap-1 border border-border bg-card/60 p-1 pr-2 hover:bg-muted"
       >
         {user ? (
           <Avatar
@@ -239,7 +230,9 @@ export function ProfileSettingsMenu() {
             <UserRound className="size-4" aria-hidden />
           </span>
         )}
+              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
       </PopoverTrigger>
+      
       <PopoverContent align="end" sideOffset={10}>
         <ProfileSettingsPanel />
       </PopoverContent>
