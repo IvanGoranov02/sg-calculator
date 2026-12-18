@@ -10,7 +10,7 @@ export const VROZEX_STUDIO_DESCRIPTION =
 export const ABOUT_PAGE_DESCRIPTION =
   "vrozex builds this investing app. The same brand also builds websites, online booking and ordering systems, and custom software for small businesses in Bulgaria.";
 
-export type StudioCampaign = "invest_footer" | "invest_about" | "invest_settings";
+export type StudioCampaign = "invest_footer" | "invest_about" | "invest_settings" | "invest_home_strip";
 
 /** Referral link from the investing app to the studio site. */
 export function vrozexStudioUrl(campaign: StudioCampaign): string {
