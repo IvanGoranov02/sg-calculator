@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
+import { StudioHomeStrip } from "./StudioHomeStrip";
 
 const TOOLS = [
   { href: "/stock", label: "nav.stockAnalysis", detail: "home.stock" },
@@ -54,6 +55,7 @@ export function PublicHome() {
           ))}
         </ul>
       </section>
+      <StudioHomeStrip />
     </div>
   );
 }
