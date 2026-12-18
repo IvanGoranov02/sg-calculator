@@ -131,3 +131,13 @@ test("source does not hard-code a personal name", () => {
   }
   assert.deepEqual(hits, []);
 });
+test("homepage studio strip uses its own referral campaign", () => {
+  assert.equal(
+    vrozexStudioUrl("invest_home_strip"),
+    "https://web.vrozex.com/?utm_source=vrozex.com&utm_medium=referral&utm_campaign=invest_home_strip",
+  );
+  const strip = readFileSync(join(root, "src/components/home/StudioHomeStrip.tsx"), "utf8");
+  assert.match(strip, /vrozexStudioUrl\("invest_home_strip"\)/);
+  const publicHome = readFileSync(join(root, "src/components/home/PublicHome.tsx"), "utf8");
+  assert.ok(publicHome.indexOf("<StudioHomeStrip />") > publicHome.indexOf("</section>"));
+});
