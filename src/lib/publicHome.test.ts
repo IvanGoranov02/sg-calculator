@@ -130,14 +130,15 @@ test("source does not hard-code a personal name", () => {
     if (NAME.test(text)) hits.push(file.slice(root.length + 1));
   }
   assert.deepEqual(hits, []);
-});
-test("homepage studio strip uses its own referral campaign", () => {
+});  
+test("sidebar studio link uses its own referral campaign", () => {
   assert.equal(
-    vrozexStudioUrl("invest_home_strip"),
-    "https://web.vrozex.com/?utm_source=vrozex.com&utm_medium=referral&utm_campaign=invest_home_strip",
+    vrozexStudioUrl("invest_sidebar"),
+    "https://web.vrozex.com/?utm_source=vrozex.com&utm_medium=referral&utm_campaign=invest_sidebar",
   );
-  const strip = readFileSync(join(root, "src/components/home/StudioHomeStrip.tsx"), "utf8");
-  assert.match(strip, /vrozexStudioUrl\("invest_home_strip"\)/);
+  const sidebar = readFileSync(join(root, "src/components/layout/Sidebar.tsx"), "utf8");
+  assert.match(sidebar, /vrozexStudioUrl\("invest_sidebar"\)/);
+  assert.match(sidebar, /label\("Studio"\)/);
   const publicHome = readFileSync(join(root, "src/components/home/PublicHome.tsx"), "utf8");
-  assert.ok(publicHome.indexOf("<StudioHomeStrip />") > publicHome.indexOf("</section>"));
+  assert.doesNotMatch(publicHome, /StudioHomeStrip/);
 });
