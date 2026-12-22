@@ -7,6 +7,7 @@ import {
   CalendarClock,
   Calculator,
   Coins,
+  Coffee,
   GitCompareArrows,
   LayoutDashboard,
   LineChart,
@@ -160,6 +161,24 @@ export function Sidebar({ className, collapsed = false, pinned = false, onToggle
         ) : null}
       </nav>
             <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-1.5">
+              <a
+                href="https://ko-fi.com/vrozex"
+                target="_blank"
+                rel="noopener noreferrer"
+                title={bg ? "vrozex е направен от Иван Горанов и Стилян Петров" : "vrozex is made by Ivan Goranov and Stelian Petrov"}
+                aria-label={bg ? "Подкрепи vrozex в Ko-fi" : "Support vrozex on Ko-fi"}
+                className="flex min-h-9 items-center gap-3 rounded-lg py-2 pl-5 pr-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              >
+                <Coffee className="size-4 shrink-0 opacity-80" aria-hidden />
+                {label(bg ? "Подкрепи vrozex" : "Support vrozex")}
+                <ArrowUpRight
+                  className={cn(
+                    "ml-auto size-3.5 shrink-0 opacity-60 transition-opacity duration-150",
+                    collapsed && "opacity-0",
+                  )}
+                  aria-hidden
+                />
+              </a>
               <a
                 href={vrozexStudioUrl("invest_sidebar")}
                 target="_blank"
