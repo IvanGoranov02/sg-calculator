@@ -60,8 +60,8 @@ export function ReadArticleClient({ post, isAdmin }: { post: ReadPost; isAdmin: 
         </p>
         <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
           {locale === "bg"
-            ? "vrozex е независим проект. Едно кафе помага да продължи да се развива."
-            : "vrozex is an independent project. A coffee helps keep it growing."}
+            ? "vrozex е направен от Иван Горанов и Стилян Петров. Едно кафе помага да продължи да се развива."
+            : "vrozex is made by Ivan Goranov and Stelian Petrov. A coffee helps keep it growing."}
         </p>
         <a
           href="https://ko-fi.com/vrozex"

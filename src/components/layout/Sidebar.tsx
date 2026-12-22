@@ -165,7 +165,7 @@ export function Sidebar({ className, collapsed = false, pinned = false, onToggle
                 href="https://ko-fi.com/vrozex"
                 target="_blank"
                 rel="noopener noreferrer"
-                title={collapsed ? (bg ? "Подкрепи vrozex" : "Support vrozex") : undefined}
+                title={bg ? "vrozex е направен от Иван Горанов и Стилян Петров" : "vrozex is made by Ivan Goranov and Stelian Petrov"}
                 aria-label={bg ? "Подкрепи vrozex в Ko-fi" : "Support vrozex on Ko-fi"}
                 className="flex min-h-9 items-center gap-3 rounded-lg py-2 pl-5 pr-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
               >
