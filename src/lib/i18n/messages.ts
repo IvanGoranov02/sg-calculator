@@ -18,6 +18,8 @@ export const messages: Record<AppLocale, MessageDict> = {
     },
     home: {
       tools: "Tools",
+      eventsLabel: "Earnings and dividend calendar",
+      readsLabel: "Market notes and analysis",
       stock: "Price history, fundamentals, and filings.",
       dividends: "Yield, growth, and a payout calculator.",
       dcf: "Two-stage DCF and fair value versus the market.",
@@ -1137,6 +1139,8 @@ export const messages: Record<AppLocale, MessageDict> = {
     },
     home: {
       tools: "Инструменти",
+      eventsLabel: "Календар на отчети и дивиденти",
+      readsLabel: "Пазарни анализи и статии",
       stock: "История на цената, фундамент и отчети.",
       dividends: "Доходност, растеж и калкулатор на дивиденти.",
       dcf: "Двуетапен DCF и справедлива стойност спрямо пазара.",
