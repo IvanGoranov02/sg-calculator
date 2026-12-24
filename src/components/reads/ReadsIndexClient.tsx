@@ -2,6 +2,7 @@
 
 import { ArrowRight, Clock, Plus } from "lucide-react";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/LocaleProvider";
 
 import { cn } from "@/lib/utils";
 import type { ReadSummary } from "@/lib/reads";
@@ -39,6 +40,7 @@ function Meta({ post }: { post: ReadSummary }) {
 
 export function ReadsIndexClient({ posts, isAdmin }: { posts: ReadSummary[]; isAdmin: boolean }) {
   const { s } = useReadsText();
+  const { t } = useI18n();
   const [first, ...rest] = posts;
 
   return (
@@ -47,6 +49,12 @@ export function ReadsIndexClient({ posts, isAdmin }: { posts: ReadSummary[]; isA
         <div>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{s.title}</h1>
           <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">{s.subtitle}</p>
+          <nav aria-label={t("home.tools")} className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-primary">
+            <Link href="/stock" className="hover:underline">{t("nav.stockAnalysis")}</Link>
+            <Link href="/compare" className="hover:underline">{t("compare.title")}</Link>
+            <Link href="/dividend-calculator" className="hover:underline">{t("nav.dividendCalculator")}</Link>
+            <Link href="/events" className="hover:underline">{t("home.eventsLabel")}</Link>
+          </nav>
         </div>
         {isAdmin ? (
           <Link

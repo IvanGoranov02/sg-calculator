@@ -9,10 +9,10 @@ const TOOLS = [
   { href: "/stock", label: "nav.stockAnalysis", detail: "home.stock" },
   { href: "/dividend-calculator", label: "nav.dividendCalculator", detail: "home.dividends" },
   { href: "/dcf-calculator", label: "nav.dcfCalculator", detail: "home.dcf" },
-  { href: "/compare", label: "nav.compare", detail: "home.compare" },
-  { href: "/events", label: "nav.events", detail: "home.events" },
+  { href: "/compare", label: "compare.title", detail: "home.compare" },
+  { href: "/events", label: "home.eventsLabel", detail: "home.events" },
   { href: "/superinvestors", label: "nav.superinvestors", detail: "home.investors" },
-  { href: "/reads", label: "nav.reads", detail: "home.reads" },
+  { href: "/reads", label: "home.readsLabel", detail: "home.reads" },
   { href: "/dashboard", label: "nav.dashboard", detail: "home.dashboard" },
 ] as const;
 
