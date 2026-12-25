@@ -20,6 +20,7 @@ import { payloadToEditableBundle } from "@/lib/adminCacheApi";
 import {
   applyAdminOverlay,
   buildCachePayload,
+  CACHE_SCHEMA_VERSION,
   cacheIsFresh,
   earningsReportDue,
   gapFillIsDue,
@@ -33,6 +34,7 @@ import {
   type FundamentalsSource,
 } from "@/lib/stockCache";
 import { sanitizeBundleDilutedShares } from "@/lib/shareCountSanity";
+import { keepSavedHistory } from "@/lib/keepSavedHistory";
 import { trimBundleToFundamentalsWindow } from "@/lib/fundamentalsHistoryLimits";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import {
@@ -303,6 +305,16 @@ function liveMarketOnlyBundle(sym: string): StockAnalysisBundle {
   };
 }
 
+/** Add what the saved report has and the new fetch lacks, so a re-fetch never shows less. */
+function keepFromSaved(bundle: StockAnalysisBundle, saved: CachePayload | null, degraded = false): boolean {
+  if (!saved || (saved.__cacheVersion ?? 0) < CACHE_SCHEMA_VERSION) return false;
+  const source = readFundamentalsSource(saved);
+  const kept = keepSavedHistory(bundle, saved, degraded && source !== "gemini");
+  // Saved filings stay authoritative over Yahoo on later views.
+  if (kept && degraded) markFundamentalsSource(bundle, source);
+  return kept;
+}
+
 async function refreshLivePrices(bundle: StockAnalysisBundle, sym: string): Promise<void> {
   const t0 = Date.now();
   await withTimeoutFallback(
@@ -353,6 +365,7 @@ export async function loadStockAnalysis(
       if (due && overlay) {
         const fresh = await fetchFreshFundamentals(sym, opts);
         working = fresh.bundle;
+        keepFromSaved(working, cachedPayload, fresh.degraded);
         lastFullFetchAt = new Date().toISOString();
       } else {
         working = cachedPayload as StockAnalysisBundle;
@@ -482,13 +495,14 @@ export async function loadStockAnalysis(
     }
 
     const { bundle, degraded } = await fetchFreshFundamentals(sym, opts);
+    const kept = !opts?.overwriteAdminEdits && keepFromSaved(bundle, cachedPayload, degraded);
     if (!degraded) applyStore(bundle);
     opts?.onProgress?.({ kind: "yahoo_prices" });
     await refreshLivePrices(bundle, sym);
-    // A live-market-only bundle is kept for a day only, so real filings are used once available.
-    // It never replaces saved filings: those may only be missing now because a source is down.
+    // Without filings, look again after a day. Saved filings were merged in above; if they could
+    // not be merged, leave the saved row alone.
     if (degraded) (bundle as CachePayload).__marketOnly = true;
-    if (!degraded || !cachedPayload || cachedPayload.__marketOnly) {
+    if (!degraded || !cachedPayload || cachedPayload.__marketOnly || kept) {
       await persistStockCache(sym, bundle, { lastFullFetchAt: new Date().toISOString() });
     }
     if (!degraded) storeForNextTime();
