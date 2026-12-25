@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Clock, Coffee, Pencil } from "lucide-react";
+import { ArrowLeft, Clock, Pencil } from "lucide-react";
 import Link from "next/link";
 
 import type { ReadPost } from "@/lib/reads";
@@ -52,27 +52,6 @@ export function ReadArticleClient({ post, isAdmin }: { post: ReadPost; isAdmin: 
       ) : null}
 
       <ReadBlocks blocks={post.blocks} />
-
-      <aside className="mt-14 rounded-2xl border border-border bg-card p-6 text-center shadow-card">
-        <Coffee className="mx-auto mb-3 size-6 text-muted-foreground" aria-hidden />
-        <p className="text-base font-semibold">
-          {locale === "bg" ? "Беше ли ти полезно?" : "Found this useful?"}
-        </p>
-        <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
-          {locale === "bg"
-            ? "vrozex е направен от Иван Горанов и Стилян Петров. Едно кафе помага да продължи да се развива."
-            : "vrozex is made by Ivan Goranov and Stelian Petrov. A coffee helps keep it growing."}
-        </p>
-        <a
-          href="https://ko-fi.com/vrozex"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-card transition hover:bg-primary/90"
-        >
-          <Coffee className="size-4" aria-hidden />
-          {locale === "bg" ? "Подкрепи в Ko-fi" : "Support on Ko-fi"}
-        </a>
-      </aside>
     </article>
   );
 }
