@@ -141,11 +141,13 @@ export function WatchlistClient() {
         {symbols.length > 0 ? <DataFreshness at={fetchedAt} refreshing={refreshing} /> : null}
       </div>
 
-      <div className="flex items-end gap-2">
+      {/* Phones: the search box gets its own row, with both buttons under it. */}
+      <div className="flex items-end gap-2 max-sm:flex-wrap">
         <WatchlistAddSearch onAdd={add} disabled={symbols.length >= WATCHLIST_MAX} />
         <Button
           type="button"
           variant="outline"
+          className="max-lg:min-h-[44px] max-sm:flex-1"
           onClick={() => void loadQuotes()}
           disabled={loading || symbols.length === 0}
         >

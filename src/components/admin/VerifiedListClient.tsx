@@ -223,16 +223,16 @@ export function VerifiedListClient() {
             </p>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Link href="/admin/cache" className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 text-sm hover:bg-muted">
+        <div className="flex shrink-0 flex-wrap gap-2 max-lg:shrink">
+          <Link href="/admin/cache" className="inline-flex h-9 items-center rounded-lg border max-lg:min-h-[44px] border-border bg-card px-3 text-sm hover:bg-muted">
             {c.cache}
           </Link>
           {running ? (
-            <Button type="button" variant="outline" onClick={() => (stopRef.current = true)}>
+            <Button type="button" variant="outline" className="max-lg:min-h-[44px]" onClick={() => (stopRef.current = true)}>
               {c.stop}
             </Button>
           ) : (
-            <Button type="button" onClick={() => void runQueue()} disabled={busy != null || items.length === 0}>
+            <Button type="button" className="max-lg:min-h-[44px]" onClick={() => void runQueue()} disabled={busy != null || items.length === 0}>
               {c.run}
             </Button>
           )}
@@ -249,7 +249,7 @@ export function VerifiedListClient() {
             onClick={() => setFilter(f.key)}
             aria-pressed={filter === f.key}
             className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors max-lg:min-h-[44px]",
               filter === f.key ? "border-primary bg-primary/15 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted",
             )}
           >
@@ -262,7 +262,7 @@ export function VerifiedListClient() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={c.search}
           aria-label={c.search}
-          className="h-8 min-w-48 flex-1 rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs"
+          className="h-8 min-w-48 flex-1 max-lg:min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs"
         />
       </div>
 
@@ -325,7 +325,7 @@ export function VerifiedListClient() {
                   </td>
                   <td className="px-3 py-2 tabular-nums">{it.latestQuarter ?? "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{day(it.nextCheckAt)}</td>
-                  <td className="max-w-sm px-3 py-2 text-xs text-muted-foreground">
+                  <td className="max-w-sm px-3 py-2 text-xs max-lg:min-w-[16rem] text-muted-foreground">
                     {it.issues.slice(0, 2).map((e, i) => (
                       <p key={i} className="break-words">
                         {e.message}
@@ -338,7 +338,7 @@ export function VerifiedListClient() {
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="size-10 sm:h-7 sm:w-auto"
+                      className="size-[44px] lg:h-7 lg:w-auto"
                       disabled={busy != null || running}
                       onClick={() => void rebuildOne(it.symbol)}
                       aria-label={`${c.rebuild}: ${it.symbol}`}

@@ -28,7 +28,7 @@ export function LanguageSwitcher() {
         variant="ghost"
         size="sm"
         className={cn(
-          "h-7 rounded-md px-2 text-xs",
+          "h-7 rounded-md px-2 text-xs max-lg:h-[44px] max-lg:min-w-[44px]",
           locale === "en" && "bg-background text-foreground shadow-sm hover:bg-background",
         )}
         onClick={() => select("en")}
@@ -40,7 +40,7 @@ export function LanguageSwitcher() {
         variant="ghost"
         size="sm"
         className={cn(
-          "h-7 rounded-md px-2 text-xs",
+          "h-7 rounded-md px-2 text-xs max-lg:h-[44px] max-lg:min-w-[44px]",
           locale === "bg" && "bg-background text-foreground shadow-sm hover:bg-background",
         )}
         onClick={() => select("bg")}

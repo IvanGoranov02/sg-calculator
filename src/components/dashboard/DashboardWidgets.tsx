@@ -341,7 +341,7 @@ export function ValueWidget({
           type="button"
           onClick={() => setRange(r)}
           className={cn(
-            "rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors",
+            "rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors max-lg:min-h-[44px] max-lg:min-w-[44px]",
             range === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -444,7 +444,7 @@ export function AllocationWidget({ analytics }: { analytics: PortfolioAnalyticsD
           type="button"
           onClick={() => setView(v)}
           className={cn(
-            "rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors",
+            "rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors max-lg:min-h-[44px] max-lg:min-w-[44px]",
             view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -681,11 +681,11 @@ export function HoldingsWidget({
         <table className="w-full table-fixed text-sm">
           <thead>
             <tr className="text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-              <th className="w-[44%] pb-2 sm:w-[34%] font-semibold">{c.company}</th>
-              <th className="w-[24%] pb-2 sm:w-[20%] text-right font-semibold">{c.value}</th>
+              <th className="w-[44%] pb-2 max-sm:w-[41%] sm:w-[34%] font-semibold">{c.company}</th>
+              <th className="w-[24%] pb-2 max-sm:w-[26%] sm:w-[20%] text-right font-semibold">{c.value}</th>
               <th className="hidden w-[18%] pb-2 pl-3 font-semibold sm:table-cell">{c.weight}</th>
-              <th className="w-[16%] pb-2 sm:w-[13%] text-right font-semibold">{c.day}</th>
-              <th className="w-[16%] pb-2 sm:w-[15%] text-right font-semibold">{c.pl}</th>
+              <th className="w-[16%] pb-2 max-sm:hidden sm:w-[13%] text-right font-semibold">{c.day}</th>
+              <th className="w-[16%] pb-2 max-sm:w-[33%] sm:w-[15%] text-right font-semibold">{c.pl}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -698,7 +698,11 @@ export function HoldingsWidget({
                   <td className="overflow-hidden py-1.5 pr-2">
                     <CompanyIdentity symbol={r.symbol} name={r.name} size="sm" href={`/stock/${encodeURIComponent(r.symbol)}`} />
                   </td>
-                  <td className="py-1.5 text-right tabular-nums">{formatCurrency(mv, base)}</td>
+                  <td className="py-1.5 text-right tabular-nums max-sm:text-xs">
+                    <span className="max-sm:hidden">{formatCurrency(mv, base)}</span>
+                    {/* Phones: no cents, or the columns do not fit the card. */}
+                    <span className="sm:hidden">{formatCurrency(Math.round(mv), base).replace(/\.00$/, "")}</span>
+                  </td>
                   <td className="hidden py-1.5 pl-3 sm:table-cell">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
@@ -707,7 +711,7 @@ export function HoldingsWidget({
                       <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{w.toFixed(1)}%</span>
                     </div>
                   </td>
-                  <td className="py-1.5 text-right">{r.dayChangePct != null ? <Pill value={r.dayChangePct} className="text-xs" /> : <span className="text-muted-foreground">—</span>}</td>
+                  <td className="py-1.5 text-right max-sm:hidden">{r.dayChangePct != null ? <Pill value={r.dayChangePct} className="text-xs" /> : <span className="text-muted-foreground">—</span>}</td>
                   <td className="py-1.5 text-right">{plPct != null ? <Pill value={plPct} className="text-xs" /> : <span className="text-muted-foreground">—</span>}</td>
                 </tr>
               );

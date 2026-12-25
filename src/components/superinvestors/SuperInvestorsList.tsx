@@ -173,9 +173,9 @@ export function SuperInvestorsList({ data }: { data: ListData }) {
           aria-hidden
         />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <h1 className="flex items-center gap-2.5 text-3xl font-semibold tracking-tight">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <div className="min-w-0 max-w-2xl">
+            <h1 className="flex items-center gap-2.5 text-3xl font-semibold tracking-tight max-[429px]:text-xl max-[339px]:flex-col max-[339px]:items-start">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
                 <Users className="size-5" aria-hidden />
               </span>
               {c.title}
@@ -198,9 +198,9 @@ export function SuperInvestorsList({ data }: { data: ListData }) {
               { label: c.positions, node: <CountUp value={positions} format={(n) => String(Math.round(n))} /> },
               { label: c.newest, node: <span>{newest ? day(newest, bg) : "—"}</span> },
             ].map((s, i) => (
-              <div key={s.label} className="animate-rise rounded-xl border border-border/70 bg-background/50 p-3.5 backdrop-blur" style={rise(i + 2, 70)}>
+              <div key={s.label} className={cn("animate-rise min-w-0 rounded-xl border border-border/70 bg-background/50 p-3.5 backdrop-blur", (i === 0 || i === 3) && "max-sm:col-span-2")} style={rise(i + 2, 70)}>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{s.label}</p>
-                <p className="mt-1 text-2xl font-semibold">{s.node}</p>
+                <p className="mt-1 text-2xl font-semibold max-sm:text-xl max-[23.4rem]:text-lg">{s.node}</p>
               </div>
             ))}
           </div>
@@ -264,9 +264,9 @@ export function SuperInvestorsList({ data }: { data: ListData }) {
 
             {x.period && x.total != null ? (
               <>
-                <div className="relative mt-4 flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-2xl font-semibold tabular-nums">{money(x.total, bg)}</p>
+                <div className="relative mt-4 flex items-end justify-between gap-3 max-sm:flex-wrap">
+                  <div className="min-w-0">
+                    <p className="text-2xl font-semibold tabular-nums max-[429px]:text-xl">{money(x.total, bg)}</p>
                     <p className="text-xs text-muted-foreground">
                       {x.prevTotal ? (
                         <>
@@ -333,7 +333,7 @@ export function SuperInvestorsList({ data }: { data: ListData }) {
       {cards.length === 0 ? <p className="text-sm text-muted-foreground">{c.noResults}</p> : null}
 
       {data.feed.length || data.consensus.length ? (
-        <div className="grid gap-4 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
           {data.feed.length ? (
             <section className="animate-rise rounded-2xl border border-border bg-card shadow-card lg:col-span-3">
               <header className="border-b border-border px-4 py-3">

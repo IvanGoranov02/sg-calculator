@@ -89,10 +89,10 @@ export function CookieConsent() {
   }
 
   return (
-    <div className="fixed inset-x-3 bottom-[calc(11.5rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-xl lg:bottom-4">
+    <div className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-xl lg:bottom-4">
       <section
         aria-labelledby="cookie-consent-title"
-        className="rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl"
+        className="rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl max-lg:max-h-[calc(100dvh-4.75rem-env(safe-area-inset-bottom,0px))] max-lg:overflow-y-auto"
       >
         <h2 id="cookie-consent-title" className="text-sm font-semibold">
           {t("legalUi.consentTitle")}
@@ -107,19 +107,19 @@ export function CookieConsent() {
         {details ? (
           <fieldset className="mt-3 space-y-2">
             <legend className="sr-only">{t("legalUi.consentChoose")}</legend>
-            <label className="flex items-start gap-2 text-xs leading-relaxed">
-              <input type="checkbox" checked disabled className="mt-0.5 accent-primary" />
+            <label className="flex items-start gap-2 text-xs leading-relaxed max-lg:min-h-[44px]">
+              <input type="checkbox" checked disabled className="mt-0.5 shrink-0 accent-primary max-lg:size-5" />
               <span>
                 <span className="font-medium text-foreground">{t("legalUi.consentNecessary")}</span>
                 <span className="mt-0.5 block text-muted-foreground">{t("legalUi.consentNecessaryHint")}</span>
               </span>
             </label>
-            <label className="flex items-start gap-2 text-xs leading-relaxed">
+            <label className="flex items-start gap-2 text-xs leading-relaxed max-lg:min-h-[44px]">
               <input
                 type="checkbox"
                 checked={statistics}
                 onChange={(event) => setStatistics(event.target.checked)}
-                className="mt-0.5 accent-primary"
+                className="mt-0.5 shrink-0 accent-primary max-lg:size-5"
               />
               <span>
                 <span className="font-medium text-foreground">{t("legalUi.consentStatistics")}</span>
@@ -130,22 +130,22 @@ export function CookieConsent() {
         ) : null}
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" className="w-full" onClick={rejectAll}>
+          <Button type="button" variant="outline" className="w-full max-lg:min-h-[44px]" onClick={rejectAll}>
             {t("legalUi.consentReject")}
           </Button>
-          <Button type="button" variant="outline" className="w-full" onClick={acceptAll}>
+          <Button type="button" variant="outline" className="w-full max-lg:min-h-[44px]" onClick={acceptAll}>
             {t("legalUi.consentAccept")}
           </Button>
         </div>
         {details ? (
-          <Button type="button" variant="outline" className="mt-2 w-full" onClick={save}>
+          <Button type="button" variant="outline" className="mt-2 w-full max-lg:min-h-[44px]" onClick={save}>
             {t("legalUi.consentSave")}
           </Button>
         ) : (
           <Button
             type="button"
             variant="outline"
-            className="mt-2 w-full"
+            className="mt-2 w-full max-lg:min-h-[44px]"
             onClick={() => {
               setDetails(true);
               setStatistics(decided?.statistics === true);

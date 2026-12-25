@@ -189,14 +189,14 @@ export function CompareTickerSlot({
           primaryLabel="name"
           className="min-w-0"
         />
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5 max-lg:-mr-2 max-lg:-mt-2">
           <button
             type="button"
             onClick={() => {
               setEditing(true);
               setTimeout(() => inputRef.current?.focus(), 0);
             }}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-md p-1 max-lg:inline-flex max-lg:size-[44px] max-lg:items-center max-lg:justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t("compare.changeTicker", { symbol: symbol as string })}
           >
             <Pencil className="size-3.5" />
@@ -204,7 +204,7 @@ export function CompareTickerSlot({
           <button
             type="button"
             onClick={onClear}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-red-600 dark:hover:text-red-400"
+            className="rounded-md p-1 max-lg:inline-flex max-lg:size-[44px] max-lg:items-center max-lg:justify-center text-muted-foreground hover:bg-muted hover:text-red-600 dark:hover:text-red-400"
             aria-label={t("compare.remove", { symbol: symbol as string })}
           >
             <X className="size-3.5" />

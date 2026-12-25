@@ -60,7 +60,7 @@ function SettingsToggleGroup<T extends string>({
             variant="ghost"
             size="sm"
             className={cn(
-              "h-7 flex-1 rounded-md px-2 text-xs",
+              "h-7 flex-1 rounded-md px-2 text-xs max-lg:h-[44px]",
               value === option.value && "bg-background text-foreground shadow-sm hover:bg-background",
             )}
             onClick={() => onChange(option.value)}
@@ -128,7 +128,7 @@ function ProfileSettingsPanel({ onClose }: { onClose: () => void }) {
           type="button"
           variant="outline"
           size="sm"
-          className="w-full justify-start"
+          className="w-full justify-start max-lg:min-h-[44px]"
           nativeButton={false}
           render={<Link href="/settings" />}
         >
@@ -169,7 +169,7 @@ function ProfileSettingsPanel({ onClose }: { onClose: () => void }) {
             type="button"
             variant="outline"
             size="sm"
-            className="w-full justify-start lg:hidden"
+            className="w-full justify-start max-lg:min-h-[44px] lg:hidden"
             onClick={() => {
               onClose();
               window.dispatchEvent(new Event(SITE_EDIT_EVENT));
@@ -178,12 +178,24 @@ function ProfileSettingsPanel({ onClose }: { onClose: () => void }) {
             {t("settings.editPage")}
           </Button>
         ) : null}
+        {user?.isAdmin ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full justify-start max-lg:min-h-[44px]"
+            nativeButton={false}
+            render={<Link href="/?home" />}
+          >
+            {t("settings.publicHome")}
+          </Button>
+        ) : null}
         {user ? (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="w-full justify-start"
+            className="w-full justify-start max-lg:min-h-[44px]"
             nativeButton={false}
             render={<Link href="/account" />}
           >
@@ -195,7 +207,7 @@ function ProfileSettingsPanel({ onClose }: { onClose: () => void }) {
             type="button"
             variant="outline"
             size="sm"
-            className="w-full justify-start"
+            className="w-full justify-start max-lg:min-h-[44px]"
             onClick={() => {
               clearPortfolioRelatedClientCachesOnSignOut();
               void signOut({ callbackUrl: "/dashboard" });
@@ -207,7 +219,7 @@ function ProfileSettingsPanel({ onClose }: { onClose: () => void }) {
           <Button
             type="button"
             size="sm"
-            className="w-full justify-start"
+            className="w-full justify-start max-lg:min-h-[44px]"
             nativeButton={false}
             render={<Link href="/login" />}
           >

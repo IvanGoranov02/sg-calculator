@@ -169,6 +169,11 @@ function initialHoldingsFromCache(userId: string): {
   return { payload: stored?.payload ?? null, loading: true, fetchedAt: stored?.fetchedAt ?? null };
 }
 
+/** The edit form grows in the last column of a table that scrolls sideways: bring all of it on screen. */
+function revealOnPhone(form: HTMLFormElement | null) {
+  if (form && window.innerWidth < 1024) form.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 export function PortfolioClient() {
   const { t, locale } = useI18n();
   const { displayCurrency, dateFormat } = usePreferences();
@@ -1201,22 +1206,28 @@ export function PortfolioClient() {
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {editingId === h.id && h.source === "manual" ? (
-                      <Input
-                        className="h-8 border-border bg-background"
-                        value={editQty}
-                        onChange={(e) => setEditQty(e.target.value)}
-                      />
+                      <>
+                        <Input
+                          className="hidden h-8 border-border bg-background lg:block"
+                          value={editQty}
+                          onChange={(e) => setEditQty(e.target.value)}
+                        />
+                        <span className="lg:hidden">{qQty.toLocaleString(undefined, { maximumFractionDigits: 6 })}</span>
+                      </>
                     ) : (
                       qQty.toLocaleString(undefined, { maximumFractionDigits: 6 })
                     )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {editingId === h.id && h.source === "manual" ? (
-                      <Input
-                        className="h-8 border-border bg-background"
-                        value={editAvg}
-                        onChange={(e) => setEditAvg(e.target.value)}
-                      />
+                      <>
+                        <Input
+                          className="hidden h-8 border-border bg-background lg:block"
+                          value={editAvg}
+                          onChange={(e) => setEditAvg(e.target.value)}
+                        />
+                        <span className="lg:hidden">{fmtMoney(Number(h.avgPrice), holdingCcy)}</span>
+                      </>
                     ) : (
                       fmtMoney(Number(h.avgPrice), holdingCcy)
                     )}
@@ -1289,11 +1300,34 @@ export function PortfolioClient() {
                   <TableCell>
                     <div className="flex gap-1">
                       {editingId === h.id ? (
-                        <form onSubmit={onSaveEdit} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                        <form ref={revealOnPhone} onSubmit={onSaveEdit} className="flex flex-col gap-2 max-lg:w-40 max-lg:scroll-mx-2 max-lg:scroll-mb-20 lg:flex-row lg:flex-wrap lg:items-center">
+                          {/* Phones and tablets: the row scrolls sideways, so every field is here, next to Save. */}
+                          {h.source === "manual" ? (
+                            <>
+                              <label className="grid grid-cols-1 gap-1 whitespace-normal text-xs text-muted-foreground lg:hidden">
+                                {t("portfolio.manualQty")}
+                                <Input
+                                  inputMode="decimal"
+                                  className="h-[44px] border-border bg-background text-foreground"
+                                  value={editQty}
+                                  onChange={(e) => setEditQty(e.target.value)}
+                                />
+                              </label>
+                              <label className="grid grid-cols-1 gap-1 whitespace-normal text-xs text-muted-foreground lg:hidden">
+                                {t("portfolio.manualAvg")}
+                                <Input
+                                  inputMode="decimal"
+                                  className="h-[44px] border-border bg-background text-foreground"
+                                  value={editAvg}
+                                  onChange={(e) => setEditAvg(e.target.value)}
+                                />
+                              </label>
+                            </>
+                          ) : null}
                           <select
                             value={editCurrency}
                             onChange={(e) => setEditCurrency(e.target.value)}
-                            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground max-lg:min-h-[44px]"
                             aria-label={t("portfolio.manualCurrency")}
                           >
                             {MANUAL_CURRENCIES.map((c) => (
@@ -1302,11 +1336,11 @@ export function PortfolioClient() {
                               </option>
                             ))}
                           </select>
-                          <Button type="submit" size="sm" variant="secondary" disabled={savingEdit}>
+                          <Button type="submit" size="sm" variant="secondary" className="max-lg:min-h-[44px]" disabled={savingEdit}>
                             {savingEdit ? <Loader2 className="mr-1 size-3 animate-spin" /> : null}
                             {t("portfolio.manualSave")}
                           </Button>
-                          <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                          <Button type="button" size="sm" variant="ghost" className="max-lg:min-h-[44px]" onClick={() => setEditingId(null)}>
                             {t("portfolio.manualCancel")}
                           </Button>
                         </form>
@@ -1316,7 +1350,7 @@ export function PortfolioClient() {
                             type="button"
                             size="icon"
                             variant="ghost"
-                            className="size-8"
+                            className="size-8 max-lg:size-[44px]"
                             aria-label={t("portfolio.manualEdit")}
                             onClick={() => startEdit(h)}
                           >
@@ -1327,7 +1361,7 @@ export function PortfolioClient() {
                               type="button"
                               size="icon"
                               variant="ghost"
-                              className="size-8 text-red-400 hover:text-red-300"
+                              className="size-8 text-red-400 hover:text-red-300 max-lg:size-[44px]"
                               aria-label={t("portfolio.manualDelete")}
                               onClick={() => void onDelete(h.id)}
                             >
