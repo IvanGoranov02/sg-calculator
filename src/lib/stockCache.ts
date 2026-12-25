@@ -17,6 +17,9 @@ export const CACHE_SCHEMA_VERSION = 10;
 /** Rolling window: auto-sourced fundamentals stay in DB this long before re-fetch. */
 export const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** Market-data-only reports (no filings found) are looked up again after a day, in case filings appear. */
+export const MARKET_ONLY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
 /** Unfillable gaps stay gappy; don't retry the paid Gemini gap-fill on every view. */
 export const GAP_FILL_RETRY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,6 +40,8 @@ export type CachePayload = StockAnalysisBundle & {
   __lastFullFetchAt?: string;
   /** Last Gemini gap-fill attempt; carried through persist via the bundle object itself. */
   __gapFillAt?: string;
+  /** No filings were found; everything shown comes from Yahoo. Kept for MARKET_ONLY_MAX_AGE_MS. */
+  __marketOnly?: true;
   /** Where the fundamentals came from; EDGAR data is authoritative over Yahoo on re-merge. */
   __fundamentalsSource?: FundamentalsSource;
   /** Set when statements come (fully or partly) from the permanent store; says how far they are confirmed. */
@@ -136,6 +141,11 @@ export function cacheIsFresh(payload: CachePayload, updatedAt: Date): boolean {
   // only an explicit admin refresh or a new earnings report replaces them.
   if (payload.__adminEditedAt) return true;
   if ((payload.__cacheVersion ?? 0) < CACHE_SCHEMA_VERSION) return false;
+  if (payload.__marketOnly) {
+    // Every view re-saves the row, so its age counts from the last full fetch, not updatedAt.
+    const fetchedAt = Date.parse(payload.__lastFullFetchAt ?? "");
+    return Number.isFinite(fetchedAt) && Date.now() - fetchedAt < MARKET_ONLY_MAX_AGE_MS;
+  }
   return Date.now() - updatedAt.getTime() < CACHE_MAX_AGE_MS;
 }
 
