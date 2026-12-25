@@ -186,8 +186,8 @@ function Ranked({ rows }: { rows: { label: string; value: number; note?: string 
       {rows.map((r) => (
         <li key={r.label} className="relative overflow-hidden rounded-md px-2 py-1.5 text-sm">
           <span className="absolute inset-y-0 left-0 rounded-md bg-primary/12" style={{ width: `${(r.value / max) * 100}%` }} aria-hidden />
-          <span className="relative flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate">{r.label}</span>
+          <span className="relative flex items-baseline justify-between gap-3 max-sm:flex-wrap max-sm:gap-y-0">
+            <span className="min-w-0 truncate max-sm:basis-full">{r.label}</span>
             <span className="shrink-0 tabular-nums text-muted-foreground">
               <span className="font-medium text-foreground">{r.value.toLocaleString()}</span>
               {r.note ? <span className="ml-1.5 text-xs">{r.note}</span> : null}
@@ -265,7 +265,7 @@ export function AnalyticsClient() {
           <h1 className="text-xl font-semibold tracking-tight">{c.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{c.sub}</p>
         </div>
-        <div className="flex rounded-lg border border-border p-0.5" role="tablist">
+        <div className="flex rounded-lg border border-border p-0.5 max-sm:w-full" role="tablist">
           {RANGES.map((d) => (
             <button
               key={d}
@@ -277,7 +277,7 @@ export function AnalyticsClient() {
                 setError(false);
               }}
               className={cn(
-                "min-h-8 rounded-md px-3 text-xs font-medium",
+                "min-h-8 rounded-md px-3 text-xs font-medium max-lg:min-h-[44px] max-sm:flex-1 max-sm:whitespace-nowrap max-sm:px-1",
                 days === d ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >

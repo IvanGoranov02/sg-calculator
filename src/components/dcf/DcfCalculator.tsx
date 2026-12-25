@@ -94,26 +94,27 @@ function AssumptionCell({
           )}
         />
         {suffix ? (
-          <span className="pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+          <span className="pointer-events-none absolute right-6 top-1/2 max-lg:top-[1.125rem] -translate-y-1/2 text-sm text-muted-foreground">
             {suffix}
           </span>
         ) : null}
-        <div className="absolute right-0 top-1/2 flex -translate-y-1/2 flex-col">
+        {/* Phones: full-size buttons side by side under the number, instead of two tiny arrows over it. */}
+        <div className="flex flex-col max-lg:mt-1 max-lg:flex-row max-lg:justify-between lg:absolute lg:right-0 lg:top-1/2 lg:-translate-y-1/2">
           <button
             type="button"
-            className="flex h-4 w-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-4 w-5 items-center justify-center rounded-sm max-lg:h-[44px] max-lg:w-[44px] text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t("dcf.stepUp", { label })}
             onClick={() => bump(1)}
           >
-            <ChevronUp className="size-3" aria-hidden />
+            <ChevronUp className="size-3 max-lg:size-5" aria-hidden />
           </button>
           <button
             type="button"
-            className="flex h-4 w-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-4 w-5 items-center justify-center rounded-sm max-lg:h-[44px] max-lg:w-[44px] text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t("dcf.stepDown", { label })}
             onClick={() => bump(-1)}
           >
-            <ChevronDown className="size-3" aria-hidden />
+            <ChevronDown className="size-3 max-lg:size-5" aria-hidden />
           </button>
         </div>
       </div>

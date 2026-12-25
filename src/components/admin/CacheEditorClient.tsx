@@ -329,7 +329,7 @@ export function CacheEditorClient({ symbol }: Props) {
       ) : null}
 
       <Tabs defaultValue="quote">
-        <TabsList className="flex h-auto! w-full flex-wrap justify-start gap-1 bg-card p-1">
+        <TabsList className="flex h-auto! w-full flex-wrap justify-start gap-1 bg-card p-1 max-lg:[&_button]:min-h-[44px]">
           <TabsTrigger value="quote">{t("admin.tabQuote")}</TabsTrigger>
           <TabsTrigger value="annual">{t("admin.tabAnnual")}</TabsTrigger>
           <TabsTrigger value="quarterly">{t("admin.tabQuarterly")}</TabsTrigger>

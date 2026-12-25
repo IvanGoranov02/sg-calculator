@@ -253,7 +253,7 @@ function QuickViewBody({ symbol, trades, onClose }: { symbol: string; trades: Qu
         <DialogTitle className="min-w-0 flex-1">
           <CompanyIdentity symbol={shown} name={data?.quote.name ?? null} size="sm" primaryLabel="name" />
         </DialogTitle>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 max-sm:shrink max-sm:flex-wrap">
           <WatchlistToggle symbol={shown} />
           <Link
             href={`/stock/${encodeURIComponent(shown)}`}
@@ -262,7 +262,7 @@ function QuickViewBody({ symbol, trades, onClose }: { symbol: string; trades: Qu
               track("quickview.full", { symbol });
               onClose();
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 max-lg:min-h-[44px] text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             {c.open}
             <ArrowUpRight className="size-4" aria-hidden />

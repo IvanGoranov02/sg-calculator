@@ -428,7 +428,7 @@ export function FundamentalChartCard({
               {sparseBadge}
               {hasPoints ? (
                 <DialogTrigger
-                  className="rounded-md p-1 text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+                  className="rounded-md p-1 max-lg:-my-2 max-lg:-mr-2 max-lg:inline-flex max-lg:size-[44px] max-lg:items-center max-lg:justify-center text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                   aria-label={t("chartsFund.chartExpand")}
                   title={t("chartsFund.chartExpand")}
                 >
@@ -474,11 +474,12 @@ export function FundamentalChartCard({
             <GrowthPillsGroup entries={growthPills} labels={pillLabels} className="mt-2" />
           ) : null}
         </div>
-        <div className="flex min-h-0 flex-col gap-4">
+        {/* Short phone screens: chart and table scroll together, or the table has no room at all. */}
+        <div className="flex min-h-0 flex-col gap-4 max-lg:[@media(max-height:600px)]:overflow-y-auto">
           <div ref={setModalPlotNode} className="h-[42vh] min-h-[240px] w-full shrink-0">
             {renderChart(modalPlan)}
           </div>
-          <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
+          <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border max-lg:[@media(max-height:600px)]:flex-none max-lg:[@media(max-height:600px)]:overflow-y-visible">
             <table className="w-full min-w-[18rem] text-sm">
               <thead className="sticky top-0 bg-popover text-xs text-muted-foreground">
                 <tr className="border-b border-border">

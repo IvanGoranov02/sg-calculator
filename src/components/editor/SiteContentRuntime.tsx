@@ -257,7 +257,7 @@ export function SiteContentRuntime() {
   if (!isAdmin) return <div hidden data-site-runtime />;
 
   const btn =
-    "rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted";
+    "rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center max-lg:justify-center";
 
   return (
     <div data-site-editor-ui>
@@ -265,11 +265,11 @@ export function SiteContentRuntime() {
 html.sg-edit-mode img:hover{cursor:pointer}
 html.sg-edit-mode [data-site-editor-ui] *:hover{outline:none}`}</style>
       {/* Below lg the tab bar and the page's own buttons are down here: the button lives in the profile
-          menu, and only "Done" floats, above the footer, while editing. */}
+          menu, and only "Done" floats, above the tab bar, while editing. */}
       <div
         className={cn(
-          "fixed right-4 z-[9999] items-center gap-2 lg:bottom-4 lg:flex",
-          editing ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))] flex" : "hidden",
+          "fixed left-4 right-4 z-[9999] items-center justify-end gap-2 lg:bottom-4 lg:left-auto lg:flex",
+          editing ? "bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] flex" : "hidden",
         )}
       >
         {editing ? (
@@ -283,7 +283,7 @@ html.sg-edit-mode [data-site-editor-ui] *:hover{outline:none}`}</style>
             setEditing((v) => !v);
             setDialog(null);
           }}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg max-lg:min-h-[44px]"
         >
           {editing ? s.done : s.edit}
         </button>
@@ -291,7 +291,7 @@ html.sg-edit-mode [data-site-editor-ui] *:hover{outline:none}`}</style>
 
       {dialog ? (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-xl border border-border bg-background p-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-border bg-background p-4 shadow-2xl max-lg:max-h-full max-lg:overflow-y-auto">
             {dialog.type === "text" ? (
               <>
                 <h2 className="mb-1 text-base font-semibold">{s.text}</h2>
@@ -446,7 +446,7 @@ function ImageEditor(props: {
           value={props.urlDraft}
           onChange={(e) => props.setUrlDraft(e.target.value)}
           placeholder={s.url}
-          className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+          className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm max-sm:basis-full max-lg:min-h-[44px]"
         />
         <button
           type="button"

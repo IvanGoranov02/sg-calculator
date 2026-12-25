@@ -115,7 +115,7 @@ export function CacheListClient() {
           type="button"
           variant="outline"
           size="sm"
-          className="border-border"
+          className="border-border max-lg:min-h-[44px]"
           onClick={() => void load()}
           disabled={loading}
         >
@@ -125,7 +125,7 @@ export function CacheListClient() {
       </div>
 
       <Input
-        className="max-w-xs border-border bg-card"
+        className="max-w-xs border-border bg-card max-lg:min-h-[44px]"
         placeholder={t("admin.filterPlaceholder")}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
@@ -148,7 +148,7 @@ export function CacheListClient() {
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
                 <TableHead>{t("admin.colSymbol")}</TableHead>
-                <TableHead>{t("admin.colName")}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t("admin.colName")}</TableHead>
                 <TableHead className="hidden sm:table-cell">{t("admin.colUpdated")}</TableHead>
                 <TableHead className="text-right">{t("admin.colActions")}</TableHead>
               </TableRow>
@@ -166,20 +166,25 @@ export function CacheListClient() {
                     <TableCell className="font-mono text-sm">
                       <Link
                         href={`/admin/cache/${encodeURIComponent(it.symbol)}`}
-                        className="text-emerald-400 hover:underline"
+                        className="text-emerald-400 hover:underline max-lg:inline-flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center"
                       >
                         {it.symbol}
                       </Link>
                       {it.adminEditedAt ? (
                         <span
-                          className="ml-2 rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-wide text-amber-400"
+                          className="ml-2 rounded border max-lg:ml-0 max-lg:mt-1 max-lg:block max-lg:w-fit border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-wide text-amber-400"
                           title={new Date(it.adminEditedAt).toLocaleString()}
                         >
                           {t("admin.editedBadge")}
                         </span>
                       ) : null}
+                      {it.name ? (
+                        <span className="block max-w-[30vw] truncate font-sans text-xs text-muted-foreground sm:hidden" title={it.name}>
+                          {it.name}
+                        </span>
+                      ) : null}
                     </TableCell>
-                    <TableCell className="max-w-[24vw] truncate text-sm sm:max-w-[200px]" title={it.name ?? undefined}>{it.name ?? "—"}</TableCell>
+                    <TableCell className="hidden max-w-[200px] truncate text-sm sm:table-cell" title={it.name ?? undefined}>{it.name ?? "—"}</TableCell>
                     <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">
                       {new Date(it.updatedAt).toLocaleString()}
                     </TableCell>
@@ -189,20 +194,20 @@ export function CacheListClient() {
                           nativeButton={false}
                           variant="outline"
                           size="sm"
-                          className="h-10 min-w-10 border-emerald-500/40 px-2 text-emerald-400 hover:bg-emerald-500/10 sm:h-8 hover:text-emerald-300"
+                          className="h-[44px] min-w-[44px] border-emerald-500/40 px-2 text-emerald-400 hover:bg-emerald-500/10 lg:h-8 lg:min-w-10 hover:text-emerald-300"
                           title={t("admin.edit")}
                           render={
                             <Link href={`/admin/cache/${encodeURIComponent(it.symbol)}`} />
                           }
                         >
-                          <Pencil className="size-3.5 sm:mr-1" aria-hidden />
-                          <span className="hidden sm:inline">{t("admin.edit")}</span>
+                          <Pencil className="size-3.5 lg:mr-1" aria-hidden />
+                          <span className="hidden lg:inline">{t("admin.edit")}</span>
                         </Button>
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-10 sm:size-8"
+                          className="size-[44px] lg:size-8"
                           disabled={busySymbol === it.symbol}
                           title={t("admin.refreshGemini")}
                           onClick={() => void handleRefresh(it.symbol)}
@@ -215,7 +220,7 @@ export function CacheListClient() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-10 text-destructive sm:size-8 hover:text-destructive"
+                          className="size-[44px] text-destructive lg:size-8 hover:text-destructive"
                           disabled={busySymbol === it.symbol}
                           title={t("admin.deleteCache")}
                           onClick={() => void handleDelete(it.symbol)}

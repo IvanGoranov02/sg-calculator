@@ -226,7 +226,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
             </span>
           </div>
           {data.periods.length ? (
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <label className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground max-sm:w-full max-sm:flex-wrap">
               {c.choose}
               <select
                 value={d?.period ?? ""}
@@ -238,7 +238,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
                     { scroll: false },
                   )
                 }
-                className="h-9 rounded-lg border border-border bg-background/60 px-2 text-sm text-foreground backdrop-blur"
+                className="h-9 min-w-0 max-w-full rounded-lg border border-border bg-background/60 max-lg:min-h-[44px] px-2 text-sm text-foreground backdrop-blur"
               >
                 {data.periods.map((p) => (
                   <option key={p.period} value={p.period}>
@@ -253,7 +253,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
         {d ? (
           <div className="relative mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label={c.value} n={0}>
-              <p className="text-2xl font-semibold">
+              <p className="text-2xl font-semibold max-sm:text-xl max-[23.4rem]:text-lg">
                 <CountUp value={d.total} format={(n) => money(n, bg)} />
               </p>
               {prevTotal ? (
@@ -263,7 +263,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
               ) : null}
             </Stat>
             <Stat label={c.positions} n={1}>
-              <p className="text-2xl font-semibold">
+              <p className="text-2xl font-semibold max-sm:text-xl max-[23.4rem]:text-lg">
                 <CountUp value={d.positions} format={(n) => String(Math.round(n))} />
               </p>
               <p className="text-xs text-muted-foreground">
@@ -271,7 +271,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
               </p>
             </Stat>
             <Stat label={c.top10} n={2}>
-              <p className="text-2xl font-semibold">
+              <p className="text-2xl font-semibold max-sm:text-xl max-[23.4rem]:text-lg">
                 <CountUp value={top10} format={(n) => pct(n)} />
               </p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -279,7 +279,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
               </div>
             </Stat>
             <Stat label={c.filed} n={3}>
-              <p className="text-2xl font-semibold">{quarterLabel(d.period)}</p>
+              <p className="text-2xl font-semibold max-sm:text-xl max-[23.4rem]:text-lg">{quarterLabel(d.period)}</p>
               <p className="text-xs text-muted-foreground">
                 {d.filedAt ? day(d.filedAt, bg) : ""}
                 {d.amendedAt ? ` · ${c.amended} ${day(d.amendedAt, bg)}` : ""}
@@ -303,7 +303,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
 
       {d ? (
         <>
-          <div className="grid gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
             <ValueChart
               values={data.values}
               current={d.period}
@@ -362,7 +362,7 @@ export function SuperInvestorView({ investor, tab, data }: { investor: SuperInve
 
 function Stat({ label, n, children }: { label: string; n: number; children: React.ReactNode }) {
   return (
-    <div className="animate-rise rounded-xl border border-border/70 bg-background/50 p-3.5 backdrop-blur" style={rise(n + 2, 70)}>
+    <div className={cn("animate-rise min-w-0 rounded-xl border border-border/70 bg-background/50 p-3.5 backdrop-blur", (n === 0 || n === 3) && "max-sm:col-span-2")} style={rise(n + 2, 70)}>
       <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
       <div className="mt-1">{children}</div>
     </div>
@@ -451,7 +451,7 @@ function Allocation({ detail, tickers, c, bg }: { detail: PeriodDetail; tickers:
   return (
     <section className="animate-rise rounded-2xl border border-border bg-card p-4 shadow-card lg:col-span-2" style={rise(5, 70)}>
       <h2 className="text-sm font-semibold">{c.allocation}</h2>
-      <div className="mt-2 flex items-center gap-4">
+      <div className="mt-2 flex items-center gap-4 max-sm:flex-wrap max-sm:justify-center">
         <div className="relative size-40 shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -481,7 +481,7 @@ function Allocation({ detail, tickers, c, bg }: { detail: PeriodDetail; tickers:
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{c.positions}</span>
           </div>
         </div>
-        <ul className="min-w-0 flex-1 space-y-1.5">
+        <ul className="min-w-0 flex-1 space-y-1.5 max-sm:basis-40">
           {slices.map((s, i) => (
             <li key={s.key} className="flex items-center gap-2 text-xs">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: PALETTE[i % PALETTE.length] }} />
@@ -707,7 +707,7 @@ function Holdings({
       {detail.changes.some((ch) => ch.kind === "sold") ? (
         <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
           <h3 className="text-sm font-semibold">{c.kinds.sold}</h3>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {detail.changes
               .filter((ch) => ch.kind === "sold")
               .map((ch, i) => {

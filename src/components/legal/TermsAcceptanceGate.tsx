@@ -64,11 +64,11 @@ export function TermsAcceptanceGate() {
           </Link>
         </p>
         {error ? <p className="mt-3 text-sm text-destructive">{t("legalUi.gateError")}</p> : null}
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
           <Button
             type="button"
             variant="outline"
-            className="w-full"
+            className="w-full max-lg:min-h-[44px]"
             onClick={() => {
               clearPortfolioRelatedClientCachesOnSignOut();
               void signOut({ callbackUrl: "/dashboard" });
@@ -76,7 +76,7 @@ export function TermsAcceptanceGate() {
           >
             {t("header.signOut")}
           </Button>
-          <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => void accept()}>
+          <Button type="button" variant="outline" className="w-full max-lg:min-h-[44px]" disabled={pending} onClick={() => void accept()}>
             {t("legalUi.gateAccept")}
           </Button>
         </div>

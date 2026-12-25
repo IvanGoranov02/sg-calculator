@@ -25,7 +25,7 @@ export function WatchlistToggle({ symbol }: WatchlistToggleProps) {
       type="button"
       variant="outline"
       size="sm"
-      className="shrink-0 gap-2 border-border"
+      className="shrink-0 gap-2 border-border max-lg:min-h-[44px]"
       disabled={full}
       title={full ? t("watchlist.fullTitle", { max: WATCHLIST_MAX }) : undefined}
       onClick={() => {

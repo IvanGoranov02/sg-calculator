@@ -70,13 +70,14 @@ export function WatchlistAddSearch({ onAdd, disabled }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex min-w-0 flex-1 items-end gap-2">
-      <div className="relative min-w-0 flex-1">
+    <form onSubmit={onSubmit} className="flex min-w-0 flex-1 items-end gap-2 max-sm:contents">
+      <div className="relative min-w-0 flex-1 max-sm:basis-full">
         <label htmlFor="wl-add" className="mb-1 block text-xs font-medium text-muted-foreground">
           {t("watchlist.addLabel")}
         </label>
         <Input
           id="wl-add"
+          className="max-lg:min-h-[44px]"
           ref={inputRef}
           value={query}
           onChange={(e) => {
@@ -117,7 +118,7 @@ export function WatchlistAddSearch({ onAdd, disabled }: Props) {
         {open && suggestions.length > 0 ? (
           <ul
             role="listbox"
-            className="absolute left-0 right-0 top-[calc(100%+0.25rem)] z-50 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover py-1 shadow-lg"
+            className="absolute left-0 right-0 top-[calc(100%+0.25rem)] z-50 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover py-1 shadow-lg max-sm:static max-sm:mt-1"
           >
             {suggestions.map((c, i) => (
               <li key={c.s} role="option" aria-selected={i === highlighted}>
@@ -139,12 +140,12 @@ export function WatchlistAddSearch({ onAdd, disabled }: Props) {
           </ul>
         ) : null}
         {invalid ? (
-          <p className="absolute left-0 top-full mt-1 text-xs text-red-400" role="alert">
+          <p className="absolute left-0 top-full mt-1 text-xs max-sm:static text-red-400" role="alert">
             {t("errors.invalidTickerSymbol")}
           </p>
         ) : null}
       </div>
-      <Button type="submit" disabled={disabled || !query.trim()}>
+      <Button type="submit" className="max-lg:min-h-[44px] max-sm:flex-1" disabled={disabled || !query.trim()}>
         {t("watchlist.addButton")}
       </Button>
     </form>

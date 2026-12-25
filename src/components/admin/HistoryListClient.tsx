@@ -163,7 +163,7 @@ export function HistoryListClient() {
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
             className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors max-lg:min-h-[44px]",
               filter === f ? "border-primary bg-primary/15 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted",
             )}
           >
@@ -176,14 +176,14 @@ export function HistoryListClient() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={c.search}
           aria-label={c.search}
-          className="h-8 min-w-48 flex-1 rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs"
+          className="h-8 min-w-48 flex-1 max-lg:min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-xs"
         />
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           {c.sort}
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as Sort)}
-            className="h-8 rounded-lg border border-border bg-card px-2 text-sm text-foreground"
+            className="h-8 rounded-lg border max-lg:min-h-[44px] border-border bg-card px-2 text-sm text-foreground"
           >
             {(Object.keys(c.sorts) as Sort[]).map((s) => (
               <option key={s} value={s}>

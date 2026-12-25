@@ -82,7 +82,7 @@ export function DashboardContent({ marketSlot, newsSlot }: { marketSlot: ReactNo
             base={data.base}
             positions={portfolio.holdings.length}
           />
-          <div className="grid gap-3 xl:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
             <div className="xl:col-span-8">
               <ValueWidget history={data.valueHistory} loading={data.valueHistoryLoading} base={data.base} />
             </div>
@@ -90,7 +90,7 @@ export function DashboardContent({ marketSlot, newsSlot }: { marketSlot: ReactNo
               <AllocationWidget analytics={analytics} />
             </div>
           </div>
-          <div className="grid gap-3 xl:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
             <div className="xl:col-span-8">
               <HoldingsWidget rows={rows} fx={portfolio.fx} base={data.base} total={analytics.totalValue} />
             </div>
@@ -102,7 +102,7 @@ export function DashboardContent({ marketSlot, newsSlot }: { marketSlot: ReactNo
         </>
       ) : null}
 
-      <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-12">
         <div className="xl:col-span-6">
           <WatchlistWidget rows={watch} loading={watchLoading} count={symbols.length} />
         </div>

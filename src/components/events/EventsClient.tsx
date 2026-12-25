@@ -431,7 +431,7 @@ export function EventsClient() {
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
           <CalendarClock className="size-5" aria-hidden />
         </span>
         <div>
@@ -495,7 +495,7 @@ export function EventsClient() {
                             {gutter.day}
                           </span>
                         </div>
-                        <div className="grid min-w-0 flex-1 gap-2 sm:gap-3 lg:grid-cols-2 xl:grid-cols-2">
+                        <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-2 xl:grid-cols-2">
                           {day.events.map((event) => (
                             <EventCard
                               key={`${event.symbol}-${event.kind}-${event.date}`}

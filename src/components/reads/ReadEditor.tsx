@@ -42,7 +42,7 @@ const NL = String.fromCharCode(10);
 const field =
   "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25";
 const smallBtn =
-  "inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium transition hover:bg-muted disabled:opacity-40";
+  "inline-flex h-8 items-center gap-1.5 rounded-md max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:justify-center border border-border bg-card px-2.5 text-xs font-medium transition hover:bg-muted disabled:opacity-40";
 
 function ImagePicker(props: {
   value: string | null;
@@ -100,7 +100,7 @@ function ImagePicker(props: {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={props.urlPh}
-          className={`${field} !w-auto min-w-0 flex-1 !py-1.5 text-xs`}
+          className={`${field} !w-auto min-w-0 flex-1 !py-1.5 text-xs max-sm:basis-full max-lg:min-h-[44px]`}
         />
         <button
           type="button"
@@ -204,7 +204,7 @@ export function ReadEditor({ post }: { post: ReadPost | null }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-24">
+    <div className="mx-auto w-full max-w-3xl lg:pb-24">
       <Link
         href={post ? `/reads/${post.slug}` : "/reads"}
         className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
@@ -360,9 +360,10 @@ export function ReadEditor({ post }: { post: ReadPost | null }) {
         ) : null}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/90 backdrop-blur lg:left-[10rem]">
+      {/* Phones: pinned just above the tab bar (the page animation makes "fixed" follow the content). */}
+      <div className="z-30 border-t border-border bg-background/90 backdrop-blur max-lg:sticky max-lg:-bottom-4 max-lg:-mx-4 max-lg:[@media(max-height:500px)]:-bottom-3 lg:fixed lg:inset-x-0 lg:bottom-0 lg:left-[10rem]">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-lg:empty:hidden">
             {post ? (
               <button type="button" className={`${smallBtn} text-red-400`} onClick={remove} disabled={saving}>
                 <Trash2 className="size-3.5" aria-hidden /> {s.delete}
@@ -385,7 +386,7 @@ export function ReadEditor({ post }: { post: ReadPost | null }) {
               type="button"
               disabled={saving}
               onClick={() => void save(post && published ? null : true)}
-              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-card transition hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 max-lg:min-h-[44px] text-sm font-medium text-primary-foreground shadow-card transition hover:bg-primary/90 disabled:opacity-50"
             >
               {saving ? s.saving : post && published ? s.saveChanges : s.publish}
             </button>
