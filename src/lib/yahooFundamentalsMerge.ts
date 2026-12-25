@@ -173,6 +173,41 @@ export async function fetchYahooFundamentalsPayload(symbol: string): Promise<Yah
   }
 }
 
+/**
+ * The merge below only updates annual years that are already there. A company with no filings
+ * and no other source has none, so start its years from what Yahoo reports.
+ */
+function addYahooAnnualYears(bundle: StockAnalysisBundle, payload: YahooFundamentalsPayload, symbol: string): void {
+  const keyOf = (r: { date: Date | string }) => {
+    const date = iso(new Date(r.date));
+    return { date, symbol, fiscalYear: date.slice(0, 4) };
+  };
+  const has = (...values: unknown[]) => values.some((v) => pickNum(v) != null);
+  for (const r of payload.finA) {
+    if (!has(r.totalRevenue, r.netIncome)) continue;
+    bundle.income.push({ ...keyOf(r), revenue: 0, grossProfit: 0, operatingExpenses: 0, netIncome: 0 });
+  }
+  for (const r of payload.cfA) {
+    if (!has(r.freeCashFlow, r.operatingCashFlow)) continue;
+    bundle.cashFlow.push({
+      ...keyOf(r), freeCashFlow: 0, operatingCashFlow: null, capitalExpenditure: null,
+      investingCashFlow: null, financingCashFlow: null, dividendsPaid: null, stockRepurchase: null,
+    });
+  }
+  for (const r of payload.bsA) {
+    if (!has(r.totalAssets, r.stockholdersEquity)) continue;
+    bundle.balanceSheet.push({
+      ...keyOf(r), totalAssets: null, totalDebt: null, netDebt: null, stockholdersEquity: null,
+      cashAndCashEquivalents: null, totalCurrentAssets: null, totalCurrentLiabilities: null, inventory: null,
+      accountsReceivable: null, goodwill: null, longTermDebt: null,
+    });
+  }
+  const byYear = (a: { fiscalYear: string }, b: { fiscalYear: string }) => Number(a.fiscalYear) - Number(b.fiscalYear);
+  bundle.income.sort(byYear);
+  bundle.cashFlow.sort(byYear);
+  bundle.balanceSheet.sort(byYear);
+}
+
 export function applyYahooFundamentalsToBundle(
   bundle: StockAnalysisBundle,
   payload: YahooFundamentalsPayload,
@@ -192,6 +227,9 @@ export function applyYahooFundamentalsToBundle(
   };
   const sym = bundle.quote.symbol.trim().toUpperCase();
   const { finA, finQ, cfA, cfQ, bsA, bsQ } = payload;
+  if (bundle.income.length === 0 && bundle.cashFlow.length === 0 && bundle.balanceSheet.length === 0) {
+    addYahooAnnualYears(bundle, payload, sym);
+  }
 
   const finAByFy = indexAnnualByFiscalYear(finA, ({ date }) => String(date.getUTCFullYear()));
   const cfAByFy = indexAnnualByFiscalYear(cfA, ({ date }) => String(date.getUTCFullYear()));
