@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import type { SiteContentSnapshot, SiteImageOverride } from "@/lib/siteContent";
+import { cn } from "@/lib/utils";
 
 import {
   applyImages,
@@ -13,6 +14,9 @@ import {
   originalImageKey,
   originalTextOf,
 } from "./siteContentDom";
+
+/** Sent by the profile menu, where phones find "Edit page". */
+export const SITE_EDIT_EVENT = "sg-site-edit";
 
 type ImageDialog = {
   type: "image";
@@ -170,6 +174,13 @@ export function SiteContentRuntime() {
     return () => document.documentElement.classList.remove("sg-edit-mode");
   }, [editing, isAdmin]);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    const start = () => setEditing(true);
+    window.addEventListener(SITE_EDIT_EVENT, start);
+    return () => window.removeEventListener(SITE_EDIT_EVENT, start);
+  }, [isAdmin]);
+
   // Edit mode: intercept clicks so links/buttons do not fire.
   useEffect(() => {
     if (!editing || !isAdmin) return;
@@ -253,7 +264,14 @@ export function SiteContentRuntime() {
       <style>{`html.sg-edit-mode body *:hover{outline:1px dashed rgba(59,130,246,.8);outline-offset:1px;cursor:text}
 html.sg-edit-mode img:hover{cursor:pointer}
 html.sg-edit-mode [data-site-editor-ui] *:hover{outline:none}`}</style>
-      <div className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2">
+      {/* Below lg the tab bar and the page's own buttons are down here: the button lives in the profile
+          menu, and only "Done" floats, above the footer, while editing. */}
+      <div
+        className={cn(
+          "fixed right-4 z-[9999] items-center gap-2 lg:bottom-4 lg:flex",
+          editing ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))] flex" : "hidden",
+        )}
+      >
         {editing ? (
           <span className="rounded-md bg-background/95 px-3 py-1.5 text-xs text-muted-foreground shadow ring-1 ring-border">
             {s.hint}

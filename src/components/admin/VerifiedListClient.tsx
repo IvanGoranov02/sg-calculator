@@ -279,7 +279,7 @@ export function VerifiedListClient() {
               <th className="px-3 py-2 font-semibold">{c.latest}</th>
               <th className="px-3 py-2 font-semibold">{c.next}</th>
               <th className="px-3 py-2 font-semibold">{c.notes}</th>
-              <th className="px-3 py-2" />
+              <th className="sticky right-0 bg-card px-1 py-2 sm:px-3" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -333,11 +333,12 @@ export function VerifiedListClient() {
                     ))}
                     {it.issues.length > 2 ? <p>+{it.issues.length - 2}</p> : null}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="sticky right-0 bg-card px-1 py-2 text-right sm:px-3">
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
+                      className="size-10 sm:h-7 sm:w-auto"
                       disabled={busy != null || running}
                       onClick={() => void rebuildOne(it.symbol)}
                       aria-label={`${c.rebuild}: ${it.symbol}`}

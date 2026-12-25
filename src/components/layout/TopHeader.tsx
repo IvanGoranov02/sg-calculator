@@ -65,7 +65,7 @@ export function TopHeader() {
                 aria-label={t("search.placeholder")}
               >
                 <Search className="size-4" aria-hidden />
-                <span>{t("search.submit")}</span>
+                <span className="max-[379px]:hidden">{t("search.submit")}</span>
               </button>
             )}
           </div>
