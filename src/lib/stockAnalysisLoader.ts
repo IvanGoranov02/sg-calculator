@@ -1,6 +1,6 @@
 import { fetchStockBundleFromEdgar } from "@/lib/edgar/client";
 import { fetchStockBundleFromFmp, fmpApiKey } from "@/lib/fmp/client";
-import { fetchStockBundleFromGemini, GEMINI_FULL_BUNDLE_BUDGET_MS } from "@/lib/geminiFullStockBundle";
+import { addAiHistory } from "@/lib/geminiNewCompany";
 import { fillBundleGapsFromGemini } from "@/lib/geminiBundleGapFill";
 import {
   backfillQuarterlyHistoryFromGemini,
@@ -24,6 +24,7 @@ import {
   cacheIsFresh,
   earningsReportDue,
   gapFillIsDue,
+  hasAiNumbers,
   markFundamentalsSource,
   markGapFillAttempt,
   readAdminEditedAt,
@@ -219,12 +220,14 @@ async function writeStockCache(sym: string, plain: object): Promise<void> {
 
 /**
  * Fresh fundamentals: FMP (pre-normalized, when FMP_API_KEY is set) → SEC EDGAR
- * (as-reported) → Gemini (last resort). Then Yahoo merge + gap-fill; curated
+ * (as-reported) → Yahoo only, plus AI for the older history of a new company. Then Yahoo
+ * merge + gap-fill; curated
  * sources are authoritative over Yahoo (fill-gaps mode).
  */
 async function fetchFreshFundamentals(
   sym: string,
   opts: LoadStockAnalysisOptions | undefined,
+  saved: CachePayload | null,
 ): Promise<{ bundle: StockAnalysisBundle; source: FundamentalsSource; degraded?: boolean }> {
   const yahooPromise = withTimeoutFallback(
     fetchYahooFundamentalsPayload(sym),
@@ -252,21 +255,9 @@ async function fetchFreshFundamentals(
   }
   let degraded = false;
   if (!bundle) {
-    try {
-      bundle = await fetchStockBundleFromGemini(sym, {
-        onPartStart: (part) => opts?.onProgress?.({ kind: "gemini", step: part, total: 3 }),
-        budgetMs: GEMINI_FULL_BUNDLE_BUDGET_MS,
-      });
-    } catch (e) {
-      // New listings (fresh IPOs) have no SEC filings yet and Gemini may be down. Show live
-      // market data (price, chart, Yahoo metrics) instead of an error; checked below.
-      console.warn(
-        `[fundamentals] ${sym}: no Gemini data, using live-market-only bundle:`,
-        e instanceof Error ? e.message : e,
-      );
-      bundle = liveMarketOnlyBundle(sym);
-      degraded = true;
-    }
+    // No filings anywhere (mostly companies outside the US): price, chart and Yahoo's reports.
+    bundle = liveMarketOnlyBundle(sym);
+    degraded = true;
   }
   debugLog(`[fundamentals] ${sym}: source=${source}`);
   await enrichFundamentalsPipeline(bundle, sym, await yahooPromise, {
@@ -281,6 +272,14 @@ async function fetchFreshFundamentals(
       undefined,
     );
     if (!(bundle.quote.price > 0)) throw new Error(`Ticker "${sym}" was not found.`);
+    // Asked once per new company; the answer is saved with it.
+    const isNew = !saved || (saved.__marketOnly && !saved.__aiHistory);
+    if (isNew) {
+      const ai = await addAiHistory(bundle, sym, (step) => opts?.onProgress?.({ kind: "gemini", step, total: 3 }));
+      if (ai) (bundle as CachePayload).__aiHistory = ai;
+    } else if (saved.__aiHistory === "none") {
+      (bundle as CachePayload).__aiHistory = "none";
+    }
     return { bundle, source, degraded: true };
   }
   markFundamentalsSource(bundle, source);
@@ -309,9 +308,11 @@ function liveMarketOnlyBundle(sym: string): StockAnalysisBundle {
 function keepFromSaved(bundle: StockAnalysisBundle, saved: CachePayload | null, degraded = false): boolean {
   if (!saved || (saved.__cacheVersion ?? 0) < CACHE_SCHEMA_VERSION) return false;
   const source = readFundamentalsSource(saved);
-  const kept = keepSavedHistory(bundle, saved, degraded && source !== "gemini");
+  const kept = keepSavedHistory(bundle, saved, { savedWins: degraded && source !== "gemini" });
   // Saved filings stay authoritative over Yahoo on later views.
-  if (kept && degraded) markFundamentalsSource(bundle, source);
+  if (kept && degraded && saved.__fundamentalsSource) markFundamentalsSource(bundle, source);
+  const fresh = bundle as CachePayload;
+  if (kept && !fresh.__aiHistory) fresh.__aiHistory = hasAiNumbers(saved) ? "used" : saved.__aiHistory;
   return kept;
 }
 
@@ -328,7 +329,7 @@ async function refreshLivePrices(bundle: StockAnalysisBundle, sym: string): Prom
 
 /**
  * Stock analysis: validate ticker → **DB first** (fresh up to 30 days) → on miss/stale:
- * SEC EDGAR (as-reported, free) or Gemini x3 for non-SEC symbols → Yahoo merge
+ * SEC EDGAR (as-reported, free) or Yahoo only (AI for older periods, once) → Yahoo merge
  * (fill-gaps for EDGAR, prefer-Yahoo for Gemini) → gap-fill → Yahoo prices → cache upsert.
  */
 export async function loadStockAnalysis(
@@ -363,7 +364,7 @@ export async function loadStockAnalysis(
       let working: StockAnalysisBundle;
       let lastFullFetchAt = cachedPayload.__lastFullFetchAt ?? adminEditedAt;
       if (due && overlay) {
-        const fresh = await fetchFreshFundamentals(sym, opts);
+        const fresh = await fetchFreshFundamentals(sym, opts, cachedPayload);
         working = fresh.bundle;
         keepFromSaved(working, cachedPayload, fresh.degraded);
         lastFullFetchAt = new Date().toISOString();
@@ -494,7 +495,7 @@ export async function loadStockAnalysis(
       }
     }
 
-    const { bundle, degraded } = await fetchFreshFundamentals(sym, opts);
+    const { bundle, degraded } = await fetchFreshFundamentals(sym, opts, cachedPayload);
     const kept = !opts?.overwriteAdminEdits && keepFromSaved(bundle, cachedPayload, degraded);
     if (!degraded) applyStore(bundle);
     opts?.onProgress?.({ kind: "yahoo_prices" });

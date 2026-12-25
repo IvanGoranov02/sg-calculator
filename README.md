@@ -7,7 +7,7 @@ Next.js stock analysis UI. Fundamentals come from **SEC EDGAR XBRL** (as-reporte
 1. **Financial Modeling Prep** (optional, recommended) — professionally normalized statements built from official filings. Enabled when **FMP_API_KEY** is set (free tier at financialmodelingprep.com). Removes the raw-XBRL edge cases (tag switches, YTD differencing, multi-class EPS, debt derivation).
 2. **SEC EDGAR** (`data.sec.gov` companyfacts) — as-reported fallback when FMP is not configured or doesn't cover the symbol.
 3. **Yahoo Finance** — live quotes, OHLCV history, investor metrics; fills whatever the curated source lacks.
-4. **Gemini** (switched off for now in `src/lib/geminiClient.ts`, even when `GEMINI_API_KEY` is set) — full fundamentals only as a last resort; plus a once-per-24h validated gap-fill pass.
+4. **Gemini** (`GEMINI_API_KEY`) — asked once per new company that FMP and SEC do not cover, only for periods older than Yahoo reports, and labelled as AI data on the page. Gap-filling and the AI analysis are switched off in `src/lib/geminiClient.ts`.
 
 Set **SEC_EDGAR_USER_AGENT** (e.g. `MyApp (you@example.com)`) — the SEC fair-access policy expects a contact in the User-Agent.
 

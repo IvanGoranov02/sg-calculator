@@ -26,11 +26,11 @@ function mergeRows(main: Row[], extra: Row[]): Row[] {
 }
 
 /** After a split or a change of reporting currency the old numbers do not fit next to the new ones. */
-function comparable(fresh: StockAnalysisBundle, saved: StockAnalysisBundle): boolean {
+function comparable(fresh: StockAnalysisBundle, saved: StockAnalysisBundle, tolerance: number): boolean {
   for (const now of [...fresh.income].reverse()) {
     const before = saved.income.find((r) => r.fiscalYear === now.fiscalYear);
-    if (!before) continue;
-    const near = (a?: number, b?: number) => !a || !b || (a / b > 0.67 && a / b < 1.5);
+    if (!before || !before.revenue || !now.revenue) continue;
+    const near = (a?: number, b?: number) => !a || !b || (a / b > 1 / (1 + tolerance) && a / b < 1 + tolerance);
     return near(now.revenue, before.revenue) && near(now.dilutedAverageShares, before.dilutedAverageShares);
   }
   return fresh.income.length === 0;
@@ -41,9 +41,9 @@ function comparable(fresh: StockAnalysisBundle, saved: StockAnalysisBundle): boo
  * shorter history. Periods and numbers missing from `fresh` are taken from `saved`. With
  * `savedWins` the saved numbers also stay where both have one. Mutates `fresh`.
  */
-export function keepSavedHistory(fresh: StockAnalysisBundle, saved: StockAnalysisBundle, savedWins = false): boolean {
+export function keepSavedHistory(fresh: StockAnalysisBundle, saved: StockAnalysisBundle, { savedWins = false, tolerance = 0.5 } = {}): boolean {
   if (!saved.income?.length && !saved.incomeQuarterly?.length) return false;
-  if (!comparable(fresh, saved)) return false;
+  if (!comparable(fresh, saved, tolerance)) return false;
   for (const key of SERIES) {
     const now = (fresh[key] ?? []) as Row[];
     const before = (saved[key] ?? []) as Row[];

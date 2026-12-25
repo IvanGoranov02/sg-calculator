@@ -555,8 +555,8 @@ export const PROCESSORS: readonly ProcessorRow[] = [
   },
   {
     name: "Google",
-    roleEn: "Sign-in (Google account) and, when a Gemini key is configured, the optional AI note.",
-    roleBg: "Вход (акаунт в Google) и, когато е настроен ключ за Gemini, незадължителната бележка от ИИ.",
+    roleEn: "Sign-in (Google account) and, when a Gemini key is configured, the optional AI note and the older history of companies whose filings we cannot find.",
+    roleBg: "Вход (акаунт в Google) и, когато е настроен ключ за Gemini, незадължителната бележка от ИИ и по-старата история на компании, чиито отчети не намираме.",
     dataEn: "For sign-in: name, email, profile photo. For Gemini: the ticker, public figures, and the language of the note. Not your email.",
     dataBg: "При вход: име, поща, снимка. При Gemini: тикерът, публичните числа и езикът на бележката. Не и Вашата поща.",
     placeEn: "Google Ireland and Google LLC in the United States. Same transfer tools as above.",

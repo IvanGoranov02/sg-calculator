@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
 import { geminiGenerateText } from "@/lib/geminiClient";
-import { fetchStockBundleFromGemini } from "@/lib/geminiFullStockBundle";
 
 const realFetch = globalThis.fetch;
 const realKey = process.env.GEMINI_API_KEY;
@@ -13,8 +12,7 @@ afterEach(() => {
   else process.env.GEMINI_API_KEY = realKey;
 });
 
-// Delete this file when Gemini is switched back on in geminiClient.ts.
-describe("Gemini is switched off", () => {
+describe("Gemini outside new companies is switched off", () => {
   it("sends nothing to Google even when a key is set", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     let calls = 0;
@@ -24,7 +22,6 @@ describe("Gemini is switched off", () => {
     };
     const text = await geminiGenerateText({ prompt: "hello" });
     assert.equal(text.ok, false);
-    await assert.rejects(fetchStockBundleFromGemini("TEST"));
     assert.equal(calls, 0);
   });
 });

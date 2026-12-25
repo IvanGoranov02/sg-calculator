@@ -3,7 +3,7 @@
  * Data is illustrative — users must verify against filings.
  */
 
-import { defaultGeminiModel, getGeminiApiKey } from "@/lib/geminiClient";
+import { defaultGeminiModel, getGeminiNewCompanyKey } from "@/lib/geminiClient";
 import {
   FUNDAMENTALS_HISTORY_YEARS,
   FUNDAMENTALS_MAX_QUARTERS,
@@ -725,7 +725,7 @@ export async function fetchStockBundleFromGemini(
   symbol: string,
   opts?: FetchStockBundleFromGeminiOptions,
 ): Promise<StockAnalysisBundle> {
-  const apiKey = getGeminiApiKey();
+  const apiKey = getGeminiNewCompanyKey();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not set.");
   }
