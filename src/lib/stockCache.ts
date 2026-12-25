@@ -42,6 +42,8 @@ export type CachePayload = StockAnalysisBundle & {
   __gapFillAt?: string;
   /** No filings were found; everything shown comes from Yahoo. Kept for MARKET_ONLY_MAX_AGE_MS. */
   __marketOnly?: true;
+  /** Older periods were asked from AI once: "used" when some are shown, "none" when refused. */
+  __aiHistory?: "used" | "none";
   /** Where the fundamentals came from; EDGAR data is authoritative over Yahoo on re-merge. */
   __fundamentalsSource?: FundamentalsSource;
   /** Set when statements come (fully or partly) from the permanent store; says how far they are confirmed. */
@@ -74,6 +76,12 @@ export function markFundamentalsSource(bundle: StockAnalysisBundle, source: Fund
 export function readFundamentalsSource(payload: CachePayload | null | undefined): FundamentalsSource {
   const s = payload?.__fundamentalsSource;
   return s === "fmp" || s === "edgar" ? s : "gemini";
+}
+
+/** Some numbers may come from AI: older periods of a company without filings, or an old saved row. */
+export function hasAiNumbers(bundle: StockAnalysisBundle): boolean {
+  const p = bundle as CachePayload;
+  return p.__aiHistory === "used" || (!p.__adminEditedAt && p.__fundamentalsSource === "gemini");
 }
 
 /** Where the displayed report data comes from (admin curation wins); safe on any bundle. */

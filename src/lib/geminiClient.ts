@@ -3,14 +3,19 @@
  */
 
 /**
- * Gemini is switched off for now (December 2026). Every Gemini call asks for its key here,
- * so with no key nothing is sent to Google. To switch it back on, restore the commented
- * lines and delete `return null`.
+ * Gemini is switched off (December 2026) except for one case, see getGeminiNewCompanyKey.
+ * Gap-filling and the AI analysis ask for their key here, so they send nothing to Google.
+ * To switch them back on, restore the commented lines and delete `return null`.
  */
 export function getGeminiApiKey(): string | null {
   // const k = process.env.GEMINI_API_KEY?.trim();
   // return k || null;
   return null;
+}
+
+/** Only for the older history of a new company that FMP and SEC do not cover (geminiNewCompany.ts). */
+export function getGeminiNewCompanyKey(): string | null {
+  return process.env.GEMINI_API_KEY?.trim() || null;
 }
 
 export function defaultGeminiModel(): string {

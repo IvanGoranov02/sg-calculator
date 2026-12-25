@@ -1,8 +1,9 @@
 "use client";
 
-import { FileCheck2, ShieldCheck } from "lucide-react";
+import { FileCheck2, ShieldCheck, TriangleAlert } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n/LocaleProvider";
+import { hasAiNumbers } from "@/lib/stockCache";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,24 @@ export function VerifiedDataBadge({ bundle }: { bundle: StockAnalysisBundle }) {
       <Icon className="size-3.5" aria-hidden />
       {label}
       {q ? <span className="font-normal opacity-80">· {bg ? "до" : "through"} {q}</span> : null}
+    </p>
+  );
+}
+
+/** Said openly, not only in a tooltip: phones have no hover. */
+export function AiDataBadge({ bundle }: { bundle: StockAnalysisBundle }) {
+  const { locale } = useI18n();
+  if (!hasAiNumbers(bundle)) return null;
+  const bg = locale === "bg";
+  return (
+    <p className="flex w-fit max-w-prose items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-foreground">
+      <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-amber-500" aria-hidden />
+      <span>
+        <strong className="font-semibold">{bg ? "Данни от AI, непроверени." : "AI data, not verified."}</strong>{" "}
+        {bg
+          ? "Част от по-старите години и тримесечия са попълнени от изкуствен интелект. Проверете ги в отчетите на компанията."
+          : "Some older years and quarters were filled in by AI. Check them against the company's reports."}
+      </span>
     </p>
   );
 }

@@ -34,7 +34,7 @@ describe("keepSavedHistory", () => {
 
   it("lets saved filings win over a fallback source", () => {
     const fresh = bundle({ income: [year("2024", 90, 5), year("2025", 100, 10)] });
-    keepSavedHistory(fresh, bundle({ income: [year("2024", 91, 9)] }), true);
+    keepSavedHistory(fresh, bundle({ income: [year("2024", 91, 9)] }), { savedWins: true });
     assert.deepEqual(fresh.income.map((r) => [r.fiscalYear, r.revenue]), [["2024", 91], ["2025", 100]]);
   });
 

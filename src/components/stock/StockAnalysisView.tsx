@@ -18,7 +18,7 @@ import { useI18n } from "@/lib/i18n/LocaleProvider";
 import { StockAnalysisPeriodProvider } from "@/lib/stockAnalysisPeriod";
 import { useFullHistory } from "@/lib/useFullHistory";
 import type { StockAnalysisBundle } from "@/lib/stockAnalysisTypes";
-import { VerifiedDataBadge } from "@/components/stock/VerifiedDataBadge";
+import { AiDataBadge, VerifiedDataBadge } from "@/components/stock/VerifiedDataBadge";
 import { DataFreshness } from "@/components/layout/DataFreshness";
 import { useSession } from "next-auth/react";
 
@@ -147,6 +147,7 @@ export function StockAnalysisView({
               <DataFreshness at={pricesAt} refreshing={loading} />
             </div>
           ) : null}
+          <AiDataBadge bundle={bundle} />
 
           <StockMetricChart data={bundle} />
         </div>
