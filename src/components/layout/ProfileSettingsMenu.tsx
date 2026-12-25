@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { ChevronDown, UserRound } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
+import { useState } from "react";
 
+import { SITE_EDIT_EVENT } from "@/components/editor/SiteContentRuntime";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -71,7 +73,7 @@ function SettingsToggleGroup<T extends string>({
   );
 }
 
-function ProfileSettingsPanel() {
+function ProfileSettingsPanel({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { theme, setTheme, displayCurrency, setDisplayCurrency, dateFormat, setDateFormat } =
     usePreferences();
@@ -162,6 +164,20 @@ function ProfileSettingsPanel() {
       <Separator />
 
       <div className="flex flex-col gap-2 px-4 py-3">
+        {user?.isAdmin ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full justify-start lg:hidden"
+            onClick={() => {
+              onClose();
+              window.dispatchEvent(new Event(SITE_EDIT_EVENT));
+            }}
+          >
+            {t("settings.editPage")}
+          </Button>
+        ) : null}
         {user ? (
           <Button
             type="button"
@@ -207,13 +223,14 @@ export function ProfileSettingsMenu() {
   const { t } = useI18n();
   const { data: session, status } = useSession();
   const user = session?.user;
+  const [open, setOpen] = useState(false);
 
   if (status === "loading") {
     return <div className="size-9 shrink-0 animate-pulse rounded-full bg-muted" aria-hidden />;
   }
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={t("settings.openMenu")}
         className="inline-flex shrink-0 rounded-full outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/50 items-center gap-1 border border-border bg-card/60 p-1 pr-2 hover:bg-muted"
@@ -234,7 +251,7 @@ export function ProfileSettingsMenu() {
       </PopoverTrigger>
       
       <PopoverContent align="end" sideOffset={10}>
-        <ProfileSettingsPanel />
+        <ProfileSettingsPanel onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );

@@ -62,7 +62,7 @@ export function AdminArrayTable<Row extends Record<string, unknown>>({
                   {c.label}
                 </TableHead>
               ))}
-              <TableHead className="w-10" />
+              <TableHead className="sticky right-0 w-10 bg-background" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -87,12 +87,12 @@ export function AdminArrayTable<Row extends Record<string, unknown>>({
                     </TableCell>
                   );
                 })}
-                <TableCell className="p-1">
+                <TableCell className="sticky right-0 bg-background p-1">
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-destructive"
+                    className="size-10 text-muted-foreground hover:text-destructive sm:size-8"
                     onClick={() => onChange(rows.filter((_, i) => i !== ri))}
                     aria-label="Remove row"
                   >

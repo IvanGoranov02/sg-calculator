@@ -8,6 +8,18 @@ export function isVercelPlatformPath(pathname: string): boolean {
   return pathname === "/_vercel" || pathname.startsWith("/_vercel/");
 }
 
+const SESSION_COOKIES = ["__Secure-authjs.session-token", "authjs.session-token"];
+
+/**
+ * Signed-in people start on their dashboard, not on the public home page. Only the cookie is checked here:
+ * an expired one still lands on the dashboard, which works signed out and where the session call clears it.
+ * `/?home` always shows the public page, so an admin can still open and edit it.
+ */
+function isSignedInHome(request: NextRequest): boolean {
+  const { pathname, searchParams } = request.nextUrl;
+  return pathname === "/" && !searchParams.has("home") && SESSION_COOKIES.some((name) => request.cookies.has(name));
+}
+
 /** Refuses scrapers and floods before the app runs (see botGuard). */
 export function proxy(request: NextRequest) {
   // /_vercel/insights and /_vercel/speed-insights are same-origin and handled by Vercel.
@@ -35,6 +47,11 @@ export function proxy(request: NextRequest) {
   }
   const apex = wwwApexRedirect(h.get("host") ?? request.nextUrl.host, request.nextUrl);
   if (apex) return NextResponse.redirect(apex, 308);
+  if (isSignedInHome(request)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    return NextResponse.redirect(url, { status: 307, headers: { "Cache-Control": "no-store" } });
+  }
   return NextResponse.next();
 }
 

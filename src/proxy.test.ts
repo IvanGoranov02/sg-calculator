@@ -35,3 +35,23 @@ test("the proxy matcher does not run on the Vercel platform prefix", () => {
   const matcher = config.matcher[0];
   assert.match(matcher, /_vercel\//);
 });
+
+test("signed-in people go from the home page to the dashboard", () => {
+  const open = (path: string, cookie?: string) =>
+    proxy(
+      new NextRequest(`https://vrozex.com${path}`, {
+        headers: { "user-agent": "Mozilla/5.0 (Linux; Android 14) Chrome/140.0 Mobile Safari/537.36", ...(cookie ? { cookie } : {}) },
+      }),
+    );
+  for (const name of ["__Secure-authjs.session-token", "authjs.session-token"]) {
+    const res = open("/?utm_source=x", `${name}=abc`);
+    assert.equal(res.status, 307);
+    assert.equal(res.headers.get("location"), "https://vrozex.com/dashboard?utm_source=x");
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.equal(open("/?home", `${name}=abc`).status, 200);
+    assert.equal(open("/dashboard", `${name}=abc`).status, 200);
+    assert.equal(open("/stock/AAPL", `${name}=abc`).status, 200);
+  }
+  assert.equal(open("/").status, 200);
+  assert.equal(open("/", "sg-theme=dark").status, 200);
+});

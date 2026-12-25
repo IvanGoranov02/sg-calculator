@@ -149,7 +149,7 @@ export function CacheListClient() {
               <TableRow className="border-border hover:bg-transparent">
                 <TableHead>{t("admin.colSymbol")}</TableHead>
                 <TableHead>{t("admin.colName")}</TableHead>
-                <TableHead>{t("admin.colUpdated")}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t("admin.colUpdated")}</TableHead>
                 <TableHead className="text-right">{t("admin.colActions")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -179,8 +179,8 @@ export function CacheListClient() {
                         </span>
                       ) : null}
                     </TableCell>
-                    <TableCell className="max-w-[200px] truncate text-sm" title={it.name ?? undefined}>{it.name ?? "—"}</TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                    <TableCell className="max-w-[24vw] truncate text-sm sm:max-w-[200px]" title={it.name ?? undefined}>{it.name ?? "—"}</TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">
                       {new Date(it.updatedAt).toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right">
@@ -189,7 +189,7 @@ export function CacheListClient() {
                           nativeButton={false}
                           variant="outline"
                           size="sm"
-                          className="h-8 border-emerald-500/40 px-2 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+                          className="h-10 min-w-10 border-emerald-500/40 px-2 text-emerald-400 hover:bg-emerald-500/10 sm:h-8 hover:text-emerald-300"
                           title={t("admin.edit")}
                           render={
                             <Link href={`/admin/cache/${encodeURIComponent(it.symbol)}`} />
@@ -202,7 +202,7 @@ export function CacheListClient() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-8"
+                          className="size-10 sm:size-8"
                           disabled={busySymbol === it.symbol}
                           title={t("admin.refreshGemini")}
                           onClick={() => void handleRefresh(it.symbol)}
@@ -215,7 +215,7 @@ export function CacheListClient() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-8 text-destructive hover:text-destructive"
+                          className="size-10 text-destructive sm:size-8 hover:text-destructive"
                           disabled={busySymbol === it.symbol}
                           title={t("admin.deleteCache")}
                           onClick={() => void handleDelete(it.symbol)}
