@@ -12,7 +12,6 @@ import {
   GAP_FILL_RETRY_MS,
   gapFillIsDue,
   markGapFillAttempt,
-  MARKET_ONLY_MAX_AGE_MS,
   mergeAdminEditableIntoCache,
   readAdminEditedAt,
   readAdminOverlay,
@@ -78,16 +77,6 @@ describe("readAdminEditedAt", () => {
 });
 
 describe("cacheIsFresh", () => {
-  it("keeps a market-data-only report for a day after its full fetch, however often it is re-saved", () => {
-    const at = (ageMs: number) => {
-      const bundle = makeBundle() as CachePayload;
-      bundle.__marketOnly = true;
-      return buildCachePayload(bundle, { lastFullFetchAt: new Date(Date.now() - ageMs).toISOString() }) as CachePayload;
-    };
-    assert.equal(cacheIsFresh(at(60_000), new Date()), true);
-    assert.equal(cacheIsFresh(at(MARKET_ONLY_MAX_AGE_MS + 60_000), new Date()), false);
-  });
-
   it("expires plain payloads after the max age", () => {
     const payload = buildCachePayload(makeBundle()) as CachePayload;
     const old = new Date(Date.now() - CACHE_MAX_AGE_MS - 1000);

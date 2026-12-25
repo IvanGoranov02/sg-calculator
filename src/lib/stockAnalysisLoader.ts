@@ -258,10 +258,7 @@ async function fetchFreshFundamentals(
     } catch (e) {
       // New listings (fresh IPOs) have no SEC filings yet and Gemini may be down. Show live
       // market data (price, chart, Yahoo metrics) instead of an error; checked below.
-      console.warn(
-        `[fundamentals] ${sym}: no Gemini data, using live-market-only bundle:`,
-        e instanceof Error ? e.message : e,
-      );
+      console.warn(`[fundamentals] ${sym}: Gemini failed, using live-market-only bundle`, e);
       bundle = liveMarketOnlyBundle(sym);
       degraded = true;
     }
@@ -485,13 +482,11 @@ export async function loadStockAnalysis(
     if (!degraded) applyStore(bundle);
     opts?.onProgress?.({ kind: "yahoo_prices" });
     await refreshLivePrices(bundle, sym);
-    // A live-market-only bundle is kept for a day only, so real filings are used once available.
-    // It never replaces saved filings: those may only be missing now because a source is down.
-    if (degraded) (bundle as CachePayload).__marketOnly = true;
-    if (!degraded || !cachedPayload || cachedPayload.__marketOnly) {
+    // A live-market-only bundle is never cached, so real filings are used once available.
+    if (!degraded) {
       await persistStockCache(sym, bundle, { lastFullFetchAt: new Date().toISOString() });
+      storeForNextTime();
     }
-    if (!degraded) storeForNextTime();
     await withTimeoutFallback(
       reconcileFundamentalsCurrency(bundle),
       8_000,

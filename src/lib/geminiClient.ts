@@ -2,11 +2,7 @@
  * Shared Google Gemini REST calls (GEMINI_API_KEY / GEMINI_MODEL).
  */
 
-/**
- * Gemini is switched off for now (December 2026). Every Gemini call asks for its key here,
- * so with no key nothing is sent to Google. To switch it back on, restore the commented
- * lines and delete `return null`.
- */
+/** Gemini is off for now. To switch it back on, uncomment the two lines and delete `return null`. */
 export function getGeminiApiKey(): string | null {
   // const k = process.env.GEMINI_API_KEY?.trim();
   // return k || null;
